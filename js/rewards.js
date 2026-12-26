@@ -249,10 +249,10 @@ async function showOne(it) {
       <div class="k">ERFOLG FREIGESCHALTET</div><div class="h">${it.a.n}</div><div class="p">${it.a.d}. <b>+${XP.achievement} XP</b></div>`, ['Weiter']);
   }
 }
-// Einmaliges Intro für alle, die REPS schon benutzen
+// Einmaliges Intro für alle, die GAINS schon benutzen
 async function intro(go) {
   const G = fresh();
-  const r = await overlay(`<div class="big-lv">${G.L}</div><div class="k">NEU IN REPS</div><div class="h">Dein Training zählt jetzt</div>
+  const r = await overlay(`<div class="big-lv">${G.L}</div><div class="k">NEU IN GAINS</div><div class="h">Dein Training zählt jetzt</div>
     <div class="p">${state.workouts.filter((w) => !w.baseline).length > 1 ? 'Aus deinem bisherigen Verlauf hast du' : 'Mit deinem ersten Training hast du'} <b>${n0(G.xp)} XP</b> gesammelt. Das ist Level ${G.L}, <b>${G.title}</b>.</div>
     <div class="feat">
       <div>${ICO.rank}<span><b>Muskel-Ränge</b>Eisen bis Obsidian, je nachdem wie stark du im Verhältnis zu deinem Körpergewicht bist.</span></div>
@@ -261,7 +261,7 @@ async function intro(go) {
     </div>`, ['Meine Ränge ansehen', 'Los geht\'s']);
   markShown();
   state.game.recap = weekStart(weekStart(Date.now()) - 3 * 864e5); save();
-  if (r === 0) { sessionStorage.setItem('reps-prog-mode', 'ranks'); go('/progress'); }
+  if (r === 0) { sessionStorage.setItem('gains-prog-mode', 'ranks'); go('/progress'); }
 }
 // Wochenrückblick: beim ersten Öffnen in einer neuen Woche
 const isoWeek = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const w1 = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - w1) / 864e5 - 3 + ((w1.getDay() + 6) % 7)) / 7); };
@@ -342,7 +342,7 @@ export async function shareCard(G = game(), weekTs = null) {
   const metal = (x0, x1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); [['#7c7c82', 0], ['#f4f4f6', .3], ['#9d9ea3', .48], ['#ffffff', .64], ['#85858b', 1]].forEach(([c, o]) => g.addColorStop(o, c)); return g; };
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = metal(340, 740); ctx.font = '800 96px Archivo, sans-serif';
-  ctx.fillText('REPS', W / 2, 200);
+  ctx.fillText('GAINS', W / 2, 200);
   // Level-Medaille
   const cx = W / 2, cy = 520;
   ctx.beginPath(); ctx.arc(cx, cy, 190, 0, Math.PI * 2); ctx.strokeStyle = '#1c1c20'; ctx.lineWidth = 18; ctx.stroke();
@@ -374,11 +374,11 @@ export async function shareCard(G = game(), weekTs = null) {
   });
   ctx.fillStyle = '#ededef'; ctx.font = '700 44px -apple-system, system-ui, sans-serif';
   ctx.fillText(`${G.streak} ${G.streak === 1 ? 'Woche' : 'Wochen'} Rhythmus am Stück`, W / 2, 1720);
-  ctx.fillStyle = '#4d4d53'; ctx.font = '500 32px -apple-system, system-ui, sans-serif'; ctx.fillText('Trainiert mit REPS', W / 2, 1820);
+  ctx.fillStyle = '#4d4d53'; ctx.font = '500 32px -apple-system, system-ui, sans-serif'; ctx.fillText('Trainiert mit GAINS', W / 2, 1820);
   const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
-  const file = new File([blob], `REPS-Level-${G.L}.png`, { type: 'image/png' });
+  const file = new File([blob], `GAINS-Level-${G.L}.png`, { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Mein REPS-Fortschritt' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file], title: 'Mein GAINS-Fortschritt' }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = file.name;

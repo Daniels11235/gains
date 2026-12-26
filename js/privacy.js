@@ -18,7 +18,7 @@ export async function encrypt(text, pass) {
   // In Stücken kodieren, sonst sprengt String.fromCharCode bei großen Backups den Stack
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(text)));
   let bin = ''; for (let i = 0; i < ct.length; i += 0x8000) bin += String.fromCharCode(...ct.subarray(i, i + 0x8000));
-  return { app: 'REPS', enc: 'AES-GCM-256 / PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), data: btoa(bin) };
+  return { app: 'GAINS', enc: 'AES-GCM-256 / PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), data: btoa(bin) };
 }
 export async function decrypt(obj, pass) {
   const key = await keyFrom(pass, unb64(obj.salt));
@@ -53,7 +53,7 @@ async function hashPin(pin, salt) {
 export const lockOn = () => !!(state.settings.lock && state.settings.lock.hash);
 let hiddenAt = 0;
 export function initLock() {
-  try { localStorage.setItem('reps-lock', lockOn() ? '1' : ''); } catch { /* privat */ }
+  try { localStorage.setItem('gains-lock', lockOn() ? '1' : ''); } catch { /* privat */ }
   if (lockOn()) showLock();
   else document.documentElement.classList.remove('locked');
   document.addEventListener('visibilitychange', () => {
@@ -83,7 +83,7 @@ function showLock() {
   document.documentElement.classList.add('locked');
   const o = document.createElement('div');
   o.id = 'lock';
-  o.innerHTML = `<div class="lock-in"><div class="onb-logo" style="font-size:44px;margin:0 0 6px">REPS</div><div class="muted">PIN eingeben</div>${pinPad('lk')}
+  o.innerHTML = `<div class="lock-in"><div class="onb-logo" style="font-size:44px;margin:0 0 6px">GAINS</div><div class="muted">PIN eingeben</div>${pinPad('lk')}
     <button class="lock-forgot" id="lk-forgot">PIN vergessen?</button></div>`;
   document.body.appendChild(o);
   let tries = 0;
@@ -94,26 +94,26 @@ function showLock() {
       setTimeout(() => o.remove(), 300);
     } else { tries++; bad(); if (tries >= 3) toast('Falsche PIN'); }
   });
-  $('#lk-forgot', o).onclick = () => toast('Ohne PIN kommt niemand an die Daten, auch nicht REPS. Einziger Weg: App vom Home-Bildschirm löschen und ein Backup importieren.', 6000);
+  $('#lk-forgot', o).onclick = () => toast('Ohne PIN kommt niemand an die Daten, auch nicht GAINS. Einziger Weg: App vom Home-Bildschirm löschen und ein Backup importieren.', 6000);
 }
 export function setPinSheet(after) {
-  const s = sheet(html`<div class="pad center"><h3 id="pin-t">Neue PIN</h3><p class="muted small" id="pin-s">4 Ziffern. Fragt REPS beim Öffnen und nach einer Minute im Hintergrund.</p>${raw(pinPad('np'))}</div>`);
+  const s = sheet(html`<div class="pad center"><h3 id="pin-t">Neue PIN</h3><p class="muted small" id="pin-s">4 Ziffern. Fragt GAINS beim Öffnen und nach einer Minute im Hintergrund.</p>${raw(pinPad('np'))}</div>`);
   let first = null;
   readPin(s, 'np', async (pin, bad) => {
     if (!first) { first = pin; $('#pin-t', s).textContent = 'PIN wiederholen'; return; }
     if (pin !== first) { first = null; bad(); $('#pin-t', s).textContent = 'Neue PIN'; toast('PINs waren unterschiedlich'); return; }
     const salt = b64(crypto.getRandomValues(new Uint8Array(12)));
     state.settings.lock = { salt, hash: await hashPin(pin, salt) };
-    save(); try { localStorage.setItem('reps-lock', '1'); } catch { /* privat */ }
+    save(); try { localStorage.setItem('gains-lock', '1'); } catch { /* privat */ }
     s.close(); toast('App-Sperre an'); after && after();
   });
 }
-export function clearPin() { state.settings.lock = null; save(); try { localStorage.setItem('reps-lock', ''); } catch { /* privat */ } }
+export function clearPin() { state.settings.lock = null; save(); try { localStorage.setItem('gains-lock', ''); } catch { /* privat */ } }
 
 // ---------- Schnappschüsse ----------
 export async function snapshotsSheet(after) {
   const list = await listSnapshots();
-  const s = sheet(html`<div class="pad"><h3>Frühere Stände</h3><p class="muted small">Vor jedem größeren Update legt REPS automatisch eine Kopie deiner Daten auf dem iPhone ab.</p>
+  const s = sheet(html`<div class="pad"><h3>Frühere Stände</h3><p class="muted small">Vor jedem größeren Update legt GAINS automatisch eine Kopie deiner Daten auf dem iPhone ab.</p>
     ${list.length ? html`<div class="group" style="background:var(--graphite)">${list.map((x, i) => html`<div class="li" data-snap="${i}"><div class="meta"><div class="name">Stand vom ${fmtDate(x.at)}</div><div class="sub">${x.n} Trainings</div></div><span class="btn small">Zurückholen</span></div>`)}</div>`
       : html`<div class="empty small">Noch keine Schnappschüsse.</div>`}</div>`);
   $$('[data-snap]', s).forEach((r) => r.onclick = async () => {

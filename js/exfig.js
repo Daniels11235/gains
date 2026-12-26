@@ -1,4 +1,4 @@
-// REPS Übungsfigur v2: glatte Studio-Figur (Xbot-Modell), Bewegung per IK aus den Keyframes,
+// GAINS Übungsfigur v2: glatte Studio-Figur (Xbot-Modell), Bewegung per IK aus den Keyframes,
 // nur die Hauptmuskeln glühen weich in der Akzentfarbe. Weniger ist mehr.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';

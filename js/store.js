@@ -1,8 +1,8 @@
 // Datenhaltung: ganzer App-Zustand als ein Objekt in IndexedDB (Fallback localStorage)
 import { uid, todayKey } from './util.js';
 
-const DB_NAME = 'reps-db', STORE = 'kv', KEY = 'state', PHOTOS = 'photos';
-const LS_KEY = 'reps-state';
+const DB_NAME = 'gains-db', STORE = 'kv', KEY = 'state', PHOTOS = 'photos';
+const LS_KEY = 'gains-state';
 
 export const state = {};
 
@@ -102,7 +102,7 @@ export async function load() {
     try {
       const snap = { at: Date.now(), from: data.appv || 10, state: JSON.parse(JSON.stringify(data)) };
       if (db) await idbPut(snap, 'snap-v' + (data.appv || 10));
-      else localStorage.setItem('reps-snap-v' + (data.appv || 10), JSON.stringify(snap));
+      else localStorage.setItem('gains-snap-v' + (data.appv || 10), JSON.stringify(snap));
     } catch (e) { console.warn('Schnappschuss fehlgeschlagen', e); }
   }
   Object.assign(state, migrate(data || defaults()));
@@ -160,12 +160,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 export async function exportBackup(wrap = null) {
   const photos = {};
   for (const p of state.photos || []) { const d = await getPhoto(p.id); if (d) photos[p.id] = d; }
-  let data = JSON.stringify({ app: 'REPS', exported: new Date().toISOString(), state, photos });
+  let data = JSON.stringify({ app: 'GAINS', exported: new Date().toISOString(), state, photos });
   if (wrap) data = await wrap(data);
-  const name = `reps-backup-${todayKey()}${wrap ? '-verschluesselt' : ''}.json`;
+  const name = `gains-backup-${todayKey()}${wrap ? '-verschluesselt' : ''}.json`;
   const file = new File([data], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'REPS Backup' }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'abort'; }
+    try { await navigator.share({ files: [file], title: 'GAINS Backup' }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'abort'; }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file);
@@ -184,7 +184,7 @@ export async function importBackup(file, unwrap = null) {
     obj = JSON.parse(await unwrap(obj));
   }
   const s = obj.state || obj;
-  if (!s || !Array.isArray(s.workouts) || !Array.isArray(s.plans)) throw new Error('Keine gültige REPS-Backup-Datei');
+  if (!s || !Array.isArray(s.workouts) || !Array.isArray(s.plans)) throw new Error('Keine gültige GAINS-Backup-Datei');
   for (const k of Object.keys(state)) delete state[k];
   Object.assign(state, migrate(s));
   for (const [id, d] of Object.entries(obj.photos || {})) await putPhoto(id, d);
@@ -211,7 +211,7 @@ export async function listSnapshots() {
       if (v) out.push({ key: k, at: v.at, n: (v.state.workouts || []).filter((w) => !w.baseline).length, state: v.state });
     }
   } else {
-    for (const k of Object.keys(localStorage).filter((k) => k.startsWith('reps-snap-'))) {
+    for (const k of Object.keys(localStorage).filter((k) => k.startsWith('gains-snap-'))) {
       try { const v = JSON.parse(localStorage.getItem(k)); out.push({ key: k, at: v.at, n: (v.state.workouts || []).filter((w) => !w.baseline).length, state: v.state }); } catch { /* kaputt */ }
     }
   }

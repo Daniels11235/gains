@@ -8,12 +8,12 @@
 /* Darstellung vor dem ersten Bild setzen, damit nichts aufblitzt */
 (function () {
   var p = 'dark', d = document.documentElement;
-  try { p = localStorage.getItem('reps-theme') || 'dark'; } catch (e) {}
+  try { p = localStorage.getItem('gains-theme') || 'dark'; } catch (e) {}
   var light = p === 'light' || (p === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
   d.dataset.theme = light ? 'light' : 'dark';
-  try { if (localStorage.getItem('reps-lsd')) d.classList.add('lsd'); } catch (e) {}
-  try { if (localStorage.getItem('reps-lock')) d.classList.add('locked'); } catch (e) {}
-  try { var ac = localStorage.getItem('reps-accent'); if (ac && ac !== 'platin') d.dataset.accent = ac; } catch (e) {}
+  try { if (localStorage.getItem('gains-lsd')) d.classList.add('lsd'); } catch (e) {}
+  try { if (localStorage.getItem('gains-lock')) d.classList.add('locked'); } catch (e) {}
+  try { var ac = localStorage.getItem('gains-accent'); if (ac && ac !== 'platin') d.dataset.accent = ac; } catch (e) {}
   if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) d.classList.add('standalone');
   document.querySelector('meta[name="theme-color"]').setAttribute('content', light ? '#f1f1f3' : '#000000');
 })();
@@ -21,9 +21,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="REPS">
+<meta name="apple-mobile-web-app-title" content="GAINS">
 <meta name="format-detection" content="telephone=no">
-<title>REPS – Gym Tracker</title>
+<title>GAINS – Gym Tracker</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div id="splash"><div class="logo">REPS</div></div>
+<div id="splash"><div class="logo">GAINS</div></div>
 <div id="app">
   <main id="view"></main>
   <div id="active-bar" hidden></div>

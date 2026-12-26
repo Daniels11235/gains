@@ -1,5 +1,5 @@
 // Spielmechanik: XP, Level, Muskel-Ränge, Rhythmus-Serie, Wochen-Quests, Ghost-Duell, Erfolge, Freischaltungen.
-// Idee: Andere Apps belohnen, dass du da warst. REPS belohnt, dass du stärker wirst – genau da, wo du schwach bist.
+// Idee: Andere Apps belohnen, dass du da warst. GAINS belohnt, dass du stärker wirst – genau da, wo du schwach bist.
 // Alles wird aus dem Verlauf berechnet (rückwirkend), gespeichert wird nur, was schon gefeiert wurde.
 import { state, save, currentBW } from './store.js';
 import { getEx, e1rm, setLoad, bwFactor, exCfg, perHand, nameKey, MUSCLES, sessionsFor } from './data.js';
@@ -317,7 +317,7 @@ export function weekQuests() {
 export function applyAccent(id) {
   const d = document.documentElement;
   if (!id || id === 'platin') delete d.dataset.accent; else d.dataset.accent = id;
-  try { localStorage.setItem('reps-accent', id || 'platin'); } catch { /* egal */ }
+  try { localStorage.setItem('gains-accent', id || 'platin'); } catch { /* egal */ }
 }
 export function initGame() {
   state.game ||= {};

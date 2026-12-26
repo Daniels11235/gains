@@ -1,6 +1,6 @@
 // Darstellung: Dunkel, Hell oder wie das iPhone (auto).
 // Die Wahl liegt zusätzlich im localStorage, damit index.html sie vor dem ersten Bild setzen kann.
-const KEY = 'reps-theme';
+const KEY = 'gains-theme';
 const BG = { dark: '#000000', light: '#f1f1f3' };
 const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
 let pref = 'dark';
@@ -57,7 +57,7 @@ if (mq) {
 }
 
 // ---------- LSD-Modus (Easter Egg: 5× schnell auf „Auto“) ----------
-const LKEY = 'reps-lsd';
+const LKEY = 'gains-lsd';
 const RAINBOW = ['#ff006e', '#fb5607', '#ffbe0b', '#06d6a0', '#3a86ff', '#8338ec'];
 let lsdOn = false;
 const calmNow = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;

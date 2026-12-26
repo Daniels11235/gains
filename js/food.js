@@ -52,7 +52,7 @@ export function render(el) {
     </div>
     ${state.settings.foodGoals.calc ? html`<button class="li calc-row" id="calc-open"><div class="meta"><div class="name">${(GOALS[state.profile.goal] || GOALS.keep).name}: ${fmt(g.kcal, 0)} kcal am Tag</div><div class="sub">Bedarf neu berechnen</div></div>${raw(CHEV)}</button>`
       : html`<div class="hero beam calc-hero"><div class="k">Noch kein persönliches Ziel</div><div class="t" style="font-size:26px">Wie viel darfst du essen?</div>
-        <div class="s">Gewicht, Größe und Ziel eingeben, REPS rechnet deinen Kalorienbedarf aus.</div>
+        <div class="s">Gewicht, Größe und Ziel eingeben, GAINS rechnet deinen Kalorienbedarf aus.</div>
         <button class="btn primary metal shimmer block" id="calc-open">Kalorienbedarf berechnen</button></div>`}
     ${comboBanner(tot, g)}
     <h2 style="margin-top:22px">Ideen für heute <button class="act" id="ideas-all">Alle</button></h2>

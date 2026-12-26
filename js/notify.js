@@ -1,6 +1,6 @@
-// Pause-Mitteilung über ntfy.sh: kommt auch, wenn REPS im Hintergrund ist
+// Pause-Mitteilung über ntfy.sh: kommt auch, wenn GAINS im Hintergrund ist
 // Der Termin wird gleich beim Abhaken geplant (da läuft die App sicher) und
-// wieder gelöscht, wenn REPS beim Ende der Pause offen ist. So kommt nichts doppelt.
+// wieder gelöscht, wenn GAINS beim Ende der Pause offen ist. So kommt nichts doppelt.
 import { state, save } from './store.js';
 
 const HOST = 'https://ntfy.sh/';
@@ -14,7 +14,7 @@ export function ensureTopic() {
   if (!n.topic) {
     const a = new Uint8Array(14);
     crypto.getRandomValues(a);
-    n.topic = 'reps-' + Array.from(a, (b) => (b % 36).toString(36)).join('');
+    n.topic = 'gains-' + Array.from(a, (b) => (b % 36).toString(36)).join('');
   }
   state.settings.ntfy = n;
   save();
@@ -52,5 +52,5 @@ export function cancelRest() {
 export async function testNotify() {
   const t = notifyCfg().topic;
   if (!t) return { ok: false, status: 0, msg: 'Kein Thema' };
-  return send(t, { title: 'REPS' }, 'So sieht deine Pause-Mitteilung aus.');
+  return send(t, { title: 'GAINS' }, 'So sieht deine Pause-Mitteilung aus.');
 }

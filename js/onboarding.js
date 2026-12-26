@@ -128,9 +128,9 @@ export function startOnboarding(after) {
 // ---------- Schritte ----------
 const welcome = {
   cta: "Los geht's",
-  view: () => html`<div class="onb-hero"><div class="onb-logo">REPS</div>
-    <h1 class="onb-h">Lass uns REPS auf dich einstellen.</h1>
-    <p class="onb-p">Ziel, Körper, Training und ein kurzer Kraft-Check. Dauert etwa zwei Minuten, und danach weiß REPS, wo du stehst.</p></div>`,
+  view: () => html`<div class="onb-hero"><div class="onb-logo">GAINS</div>
+    <h1 class="onb-h">Lass uns GAINS auf dich einstellen.</h1>
+    <p class="onb-p">Ziel, Körper, Training und ein kurzer Kraft-Check. Dauert etwa zwei Minuten, und danach weiß GAINS, wo du stehst.</p></div>`,
 };
 
 const name = {
@@ -243,7 +243,7 @@ const strength = {
 };
 
 const result = {
-  cta: 'REPS starten',
+  cta: 'GAINS starten',
   view: (d) => {
     const r = calcNeeds(d);
     const G = GOALS[d.goal];

@@ -152,7 +152,7 @@ export function detail(el, id) {
       <div class="li"><div class="meta"><div class="name">Steigerung</div></div><div class="end">${fmt(cfg.inc, 2)} kg${perHand(e) ? ' pro Hantel' : ''}</div></div>
       <div class="li"><div class="meta"><div class="name">Pause</div></div><div class="end">${cfg.rest} s</div></div>
     </div>
-    <p class="dim small" style="margin:0 4px">Sobald du in jedem Satz ${cfg.rmax} Wiederholungen schaffst, schlägt REPS mehr Gewicht vor.</p>
+    <p class="dim small" style="margin:0 4px">Sobald du in jedem Satz ${cfg.rmax} Wiederholungen schaffst, schlägt GAINS mehr Gewicht vor.</p>
 
     ${sess.length ? html`<h2>Verlauf</h2><div class="group">${sess.slice(0, 12).map((s) => html`
       <div class="li" style="cursor:default"><div class="meta"><div class="name">${fmtDate(s.date)}</div><div class="sub">${s.wname || ''}</div>

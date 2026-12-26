@@ -3,7 +3,7 @@ import { loadExercises } from './data.js';
 import { $, $$, html, raw, toast, sheet, confirmSheet, num, fmt, fmtDur, lineChart, keyToDate, unlockAudio } from './util.js';
 import * as train from './train.js';
 import { notifyOn, notifyCfg, ensureTopic, testNotify } from './notify.js';
-const APP_BUILD = 28;
+const APP_BUILD = 1;
 import * as exlib from './exlib.js';
 import * as progress from './progress.js';
 import * as food from './food.js';
@@ -143,7 +143,7 @@ function more(el) {
       <div class="nt-step"><b>1</b><span>Lade die kostenlose App <a href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">ntfy</a> aus dem App Store und erlaube Mitteilungen.</span></div>
       <div class="nt-step"><b>2</b><span>Tipp in ntfy auf das Plus und trag dieses Thema ein:</span></div>
       <div class="nt-topic"><code id="nt-t">${notifyCfg().topic}</code><button class="btn small" id="nt-copy">Kopieren</button></div>
-      <div class="nt-step"><b>3</b><span>Teste es. Danach kommt die Mitteilung von allein, sobald eine Pause endet und REPS nicht offen ist.</span></div>
+      <div class="nt-step"><b>3</b><span>Teste es. Danach kommt die Mitteilung von allein, sobald eine Pause endet und GAINS nicht offen ist.</span></div>
       <button class="btn block" id="nt-test">Test-Mitteilung senden</button>
       <p class="small nt-res" id="nt-res" role="status"></p>
       <p class="dim small" style="margin:10px 0 0">Ohne Ton: iPhone-Einstellungen, Mitteilungen, ntfy, Töne aus.</p>
@@ -171,7 +171,7 @@ function more(el) {
     <h2>App</h2>
     <div class="card small muted" style="line-height:1.55">
       <div class="mb" style="color:var(--p)">Version ${APP_BUILD}</div>
-      In Safari über Teilen und „Zum Home-Bildschirm“ installieren. Danach startet REPS im Vollbild und läuft auch offline im Gym.
+      In Safari über Teilen und „Zum Home-Bildschirm“ installieren. Danach startet GAINS im Vollbild und läuft auch offline im Gym.
       <div class="mt dim">Übungen und Bilder: free-exercise-db (Public Domain). Lebensmittel: Open Food Facts (ODbL). Kraft-Richtwerte sind Durchschnittswerte zur Orientierung.</div>
     </div>
     <button class="btn danger block" id="reset">Alle Daten löschen</button>`;
@@ -291,10 +291,10 @@ async function start() {
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
     navigator.serviceWorker.register('sw.js').then((reg) => {
-      // Wenn du REPS wieder öffnest (ohne es ganz zu schließen): nach einer neuen Version schauen
+      // Wenn du GAINS wieder öffnest (ohne es ganz zu schließen): nach einer neuen Version schauen
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
   }
 }
-window.REPS = { state, save };
+window.GAINS = { state, save };
 start();

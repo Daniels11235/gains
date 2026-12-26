@@ -1,6 +1,6 @@
 {
-  "name": "REPS – Gym Tracker",
-  "short_name": "REPS",
+  "name": "GAINS – Gym Tracker",
+  "short_name": "GAINS",
   "start_url": "./#/train",
   "scope": "./",
   "display": "standalone",
