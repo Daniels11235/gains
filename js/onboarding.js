@@ -37,7 +37,7 @@ export function startOnboarding(after) {
   const d = {
     name: state.settings.name || '', goal: pr.goal || 'def', sex: state.settings.sex || 'm',
     w: currentBW(), h: pr.height || null, a: pr.age || null, act: pr.activity || 1.55,
-    days: pr.days || 4, exp: pr.exp || 'mid', plans: fresh && state.plans.length <= 1, lifts: {},
+    days: pr.days || 4, exp: pr.exp || 'mid', plans: fresh && !state.plans.length, lifts: {},
   };
   // Kraft-Check mit vorhandenen Werten vorbelegen
   for (const [key, , vars] of LIFTS) {

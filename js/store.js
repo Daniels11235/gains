@@ -1,5 +1,5 @@
 // Datenhaltung: ganzer App-Zustand als ein Objekt in IndexedDB (Fallback localStorage)
-import { uid, todayKey } from './util.js';
+import { todayKey } from './util.js';
 
 const DB_NAME = 'gains-db', STORE = 'kv', KEY = 'state', PHOTOS = 'photos';
 const LS_KEY = 'gains-state';
@@ -20,7 +20,7 @@ function defaults() {
     },
     customEx: [],
     exSettings: {},
-    plans: [seedPlan()],
+    plans: [], // Startpläne legt die Einrichtung an
     workouts: [],
     active: null,
     bodyweight: [],
@@ -33,26 +33,6 @@ function defaults() {
 }
 // Datenstand der App. Steigt er, wird vorher automatisch ein Schnappschuss der alten Daten abgelegt.
 export const APPV = 13;
-
-// Oberkörper-Plan aus Bastis Whoop-Screenshots
-function seedPlan() {
-  const it = (exId, extra = {}) => ({ id: uid('i'), exId, sets: 3, ...extra });
-  return {
-    id: uid('p'),
-    name: 'Oberkörper',
-    items: [
-      it('Wide-Grip_Lat_Pulldown', { tmpl: [{ r: 10, w: 50, warm: true }, { r: 8, w: 95 }, { r: 8, w: 95 }] }),
-      it('Incline_Dumbbell_Press'),
-      it('Cable_Crossover'),
-      it('One-Arm_Dumbbell_Row', { note: 'explosiv' }),
-      it('Side_Lateral_Raise'),
-      it('Reverse_Flyes'),
-      it('Triceps_Pushdown_-_Rope_Attachment'),
-      it('Dumbbell_Bicep_Curl'),
-      it('Russian_Twist', { note: 'Core-Drehübung' }),
-    ],
-  };
-}
 
 let db;
 function openDB() {
