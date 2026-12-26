@@ -644,8 +644,30 @@ html[data-theme="light"][data-accent="jade"] { --metal: linear-gradient(115deg, 
 html[data-theme="light"][data-accent="amethyst"] { --metal: linear-gradient(115deg, #2e1653 0%, #7b55c4 30%, #3b1f69 48%, #9270d8 64%, #2e1653 100%); --metal-fg: #fff; --acc-ink: #6a43b8; }
 html[data-theme="light"][data-accent="rubin"] { --metal: linear-gradient(115deg, #4d0814 0%, #c22a42 30%, #6e1020 48%, #e04a62 64%, #4d0814 100%); --acc-ink: #c22a42; }
 html[data-theme="light"][data-accent="prisma"] { --metal: linear-gradient(110deg, #c2367a 0%, #2f7fd1 25%, #2f9e55 50%, #c9881a 75%, #c2367a 100%); --metal-fg: #fff; --acc-ink: #6a43b8; }
+/* Weitere freischaltbare Akzentfarben */
+html[data-accent="smaragd"] { --acc: linear-gradient(135deg, #b4f5cb, #2fae64 55%, #97e8b4); --on-acc: #04160b; --acc-glow: rgba(47, 174, 100, .38); --acc-ink: #5fd48d;
+  --metal: linear-gradient(115deg, #0a4a24 0%, #8aecae 30%, #1c8747 48%, #d9fde6 64%, #0a4a24 100%); --metal-fg: #04160b; }
+html[data-theme="light"][data-accent="smaragd"] { --metal: linear-gradient(115deg, #08371b 0%, #1d7a42 30%, #08371b 48%, #1d7a42 64%, #08371b 100%); --metal-fg: #fff; --acc-ink: #19703b; }
+html[data-accent="eis"] { --acc: linear-gradient(135deg, #e6f8ff, #8cc7de 55%, #cdeffb); --on-acc: #06161d; --acc-glow: rgba(140, 199, 222, .38); --acc-ink: #a9dcef;
+  --metal: linear-gradient(115deg, #3c6f86 0%, #d8f5ff 30%, #6aa9c3 48%, #f3fcff 64%, #3c6f86 100%); --metal-fg: #06161d; }
+html[data-theme="light"][data-accent="eis"] { --metal: linear-gradient(115deg, #1e4253 0%, #3a7892 30%, #1e4253 48%, #3a7892 64%, #1e4253 100%); --metal-fg: #fff; --acc-ink: #2f6a82; }
+html[data-accent="magma"] { --acc: linear-gradient(135deg, #ffc48a, #ea6a21 55%, #ffab63); --on-acc: #200a02; --acc-glow: rgba(234, 106, 33, .38); --acc-ink: #ff9a55;
+  --metal: linear-gradient(115deg, #7a2206 0%, #ffb061 30%, #c04a12 48%, #ffe0bf 64%, #7a2206 100%); --metal-fg: #200a02; }
+html[data-theme="light"][data-accent="magma"] { --metal: linear-gradient(115deg, #551804 0%, #b5440f 30%, #551804 48%, #b5440f 64%, #551804 100%); --metal-fg: #fff; --acc-ink: #ad400d; }
+html[data-accent="rose"] { --acc: linear-gradient(135deg, #ffe0e6, #dd98a9 55%, #ffd0d9); --on-acc: #230d13; --acc-glow: rgba(221, 152, 169, .38); --acc-ink: #f3b3c1;
+  --metal: linear-gradient(115deg, #7d3f52 0%, #ffd3dc 30%, #b87386 48%, #fff0f3 64%, #7d3f52 100%); --metal-fg: #230d13; }
+html[data-theme="light"][data-accent="rose"] { --metal: linear-gradient(115deg, #572838 0%, #9b5267 30%, #572838 48%, #9b5267 64%, #572838 100%); --metal-fg: #fff; --acc-ink: #94495f; }
+html[data-accent="neon"] { --acc: linear-gradient(135deg, #f0ffa6, #b9e319 55%, #e2ff63); --on-acc: #121a00; --acc-glow: rgba(185, 227, 25, .38); --acc-ink: #cdf53f;
+  --metal: linear-gradient(115deg, #4d6b00 0%, #e4ff6b 30%, #8dba00 48%, #f6ffd0 64%, #4d6b00 100%); --metal-fg: #121a00; }
+html[data-theme="light"][data-accent="neon"] { --metal: linear-gradient(115deg, #2f4200 0%, #5d7f00 30%, #2f4200 48%, #5d7f00 64%, #2f4200 100%); --metal-fg: #fff; --acc-ink: #527000; }
+html[data-accent="lagune"] { --acc: linear-gradient(135deg, #a4f7f3, #1fa9ad 55%, #7eebe7); --on-acc: #001718; --acc-glow: rgba(31, 169, 173, .38); --acc-ink: #4fd6d3;
+  --metal: linear-gradient(115deg, #00494d 0%, #7ff2ec 30%, #00777b 48%, #d3fffc 64%, #00494d 100%); --metal-fg: #001718; }
+html[data-theme="light"][data-accent="lagune"] { --metal: linear-gradient(115deg, #003537 0%, #00777b 30%, #003537 48%, #00777b 64%, #003537 100%); --metal-fg: #fff; --acc-ink: #006a6e; }
+html[data-accent="aurora"] { --acc: linear-gradient(110deg, #63f5bd, #6fb9ff 35%, #c08cff 65%, #63f5bd); --on-acc: #06121a; --acc-glow: rgba(111, 185, 255, .42); --acc-ink: #8fd0ff;
+  --metal: linear-gradient(110deg, #4ff0b0 0%, #6fb9ff 30%, #b98aff 55%, #6fb9ff 78%, #4ff0b0 100%); --metal-fg: #06121a; }
+html[data-theme="light"][data-accent="aurora"] { --metal: linear-gradient(110deg, #0b7a55 0%, #1f66bd 35%, #7a3fd0 65%, #0b7a55 100%); --metal-fg: #fff; --acc-ink: #1f66bd; }
 html[data-accent] .btn.primary:active { background: var(--acc); filter: brightness(.92); }
-html[data-accent="prisma"] :is(.btn.primary, .btn.metal, #tabs .pill, .addbtn, .kp-grid .go, #active-bar, .srow.done .ok, .chip.on, .week .done i, .xpbar i, .lv-ring .lv-n) { background-size: 300% 100%; animation: prisma 9s linear infinite; }
+html:is([data-accent="prisma"], [data-accent="aurora"]) :is(.btn.primary, .btn.metal, #tabs .pill, .addbtn, .kp-grid .go, #active-bar, .srow.done .ok, .chip.on, .week .done i, .xpbar i, .lv-ring .lv-n) { background-size: 300% 100%; animation: prisma 9s linear infinite; }
 @keyframes prisma { to { background-position: 300% 0; } }
 
 /* ---------- Spielerkarte (Startseite) ---------- */
@@ -1035,3 +1057,19 @@ button.star { border: 0; background: none; padding: 0; width: 40px; height: 40px
 .wk-key { margin-top: 12px; font-size: 12.5px; color: var(--pewter); }
 .wk-key span { display: inline-flex; align-items: center; gap: 7px; }
 .wk-key u { width: 18px; height: 2px; background: var(--platinum); }
+
+/* ---------- Erfolge in Stufen, Monatsrückblick ---------- */
+.ach .pips { position: absolute; top: 18px; right: 14px; display: flex; gap: 5px; }
+.ach .pips i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ash); }
+.ach .pips .p0 { background: var(--t1); box-shadow: none; } .ach .pips .p1 { background: var(--t2); box-shadow: none; } .ach .pips .p2 { background: var(--t3); box-shadow: none; }
+.ach.tier .md { background: var(--graphite); }
+.ach.tier.done .md { box-shadow: none; background: var(--mc); }
+.ach.tier.done .md svg { stroke: #16110a; }
+.ach em { font-style: normal; display: block; font-size: 12px; font-weight: 650; color: var(--pewter); margin-top: 3px; }
+.month-row { width: 100%; border: 0; text-align: left; border-radius: 20px; background: var(--onyx); margin-top: 10px; }
+.mo-hero { text-align: center; padding: 10px 0 18px; }
+.mo-hero b { display: block; font-family: var(--display); font-stretch: 125%; font-weight: 800; font-size: 64px; line-height: 1;
+  background: var(--metal-t, var(--metal)); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mo-hero span { color: var(--pewter); font-size: 15px; }
+.up-t { color: var(--acc-ink); font-weight: 650; }
+.end .up-t { display: block; font-size: 13px; }

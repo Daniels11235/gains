@@ -10,6 +10,7 @@ import { GEAR, ALL_GEAR, PRESETS, presetOf, canDo, SPLITS, splitFor, buildPlans,
 import { thumb } from './exlib.js';
 import { $, $$, html, raw, num, fmt, uid, sheet, toast } from './util.js';
 import { celebrate } from './fx.js';
+import { refreshQuests } from './game.js';
 
 // Kraft-Check: gezeigt werden die ersten zwei Varianten, die mit deinen Geräten gehen
 const LIFTS = [
@@ -125,6 +126,7 @@ export function startOnboarding(after) {
     }
     if (d.plans) applyPlans(build(d));
     state.settings.onboarded = true;
+    refreshQuests();
     save(true);
     celebrate(true);
     close();
@@ -297,6 +299,7 @@ export function editSetup(key, after) {
       const r = calcNeeds(d);
       if (r) { setGoals({ kcal: r.kcal, p: r.p, c: r.c, f: r.f, calc: true }); toast(`Neues Tagesziel: ${fmt(r.kcal, 0)} kcal`); }
     }
+    if (goalNew) refreshQuests();
     save();
     after && after();
     setTimeout(() => planSheet(after), 280);

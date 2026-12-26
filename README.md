@@ -14,13 +14,15 @@ Der Code wurde mit seiner Erlaubnis übernommen (Stand v28, Commit `344f20b`) un
 ## Features
 - ~880 Übungen mit Bildern (Start- und Endposition als Animation), deutsche Namen für die gängigen Übungen
 - Eigene Übungen mit Foto
-- Trainingspläne, Live-Training mit Satz-Tracking, Pausentimer, Rekorden
+- Einrichtung nach Ziel, Trainingstagen, Erfahrung, Geräten und Lieblingsübungen, daraus entstehen passende Pläne
+- Live-Training mit Satz-Tracking, Pausentimer, Rekorden
 - Progressions-Vorschläge (erst Wiederholungen, dann Gewicht)
 - Kraft-Balance: Körperkarte zeigt, welche Muskeln im Verhältnis hinterherhängen
 - Trainingsvolumen pro Muskel und Vergleiche (Brust/Rücken, Bizeps/Trizeps, Oberkörper/Beine …)
-- Level, Muskel-Ränge, Wochen-Quests und Erfolge
-- Ernährung: Open-Food-Facts-Suche, Barcode-Scanner, eigene Lebensmittel, Tagesziele mit Rechner
-- Fortschrittsfotos, Körpergewicht, Backup-Export und -Import
+- Level, Muskel-Ränge, Wochen-Quests passend zum Ziel, Erfolge in Stufen, Monatsrückblick
+- Ernährung: Open-Food-Facts-Suche, Barcode-Scanner, Favoriten und eigene Mahlzeiten, Wochenansicht, Trainings- und Ruhetage, Vorschläge fürs Kalorienziel
+- Fortschrittsfotos und Körpergewicht
+- Verschlüsseltes Backup über das Teilen-Menü (z. B. iCloud Drive) mit Erinnerung in der App
 
 ## Aufbau
 Reines HTML, CSS und JavaScript ohne Framework und ohne Build-Schritt.
@@ -28,10 +30,11 @@ Reines HTML, CSS und JavaScript ohne Framework und ohne Build-Schritt.
 | Datei | Aufgabe |
 | --- | --- |
 | `index.html`, `js/app.js` | Start, Seitenwechsel, Profil und Einstellungen |
-| `js/store.js` | Daten in IndexedDB, Backup, Schnappschüsse |
+| `js/store.js`, `js/backup.js` | Daten in IndexedDB, Backup, Erinnerung, Schnappschüsse |
+| `js/onboarding.js`, `js/goals.js`, `js/planner.js` | Einrichtung, Ziele, Plan-Generator |
 | `js/train.js`, `js/strength.js` | Training, Vorschläge, Kraft-Balance |
-| `js/food.js`, `js/meals.js` | Ernährung |
-| `js/game.js`, `js/rewards.js` | Level, Ränge, Quests, Erfolge |
+| `js/food.js`, `js/meals.js`, `js/nutrition.js` | Ernährung: Oberfläche, Ideen, Rechnung |
+| `js/game.js`, `js/month.js`, `js/rewards.js` | Level, Ränge, Quests, Erfolge, Monatsrückblick |
 | `sw.js` | Offline-Cache |
 
 ## Lokal starten
@@ -39,6 +42,12 @@ Reines HTML, CSS und JavaScript ohne Framework und ohne Build-Schritt.
 python3 -m http.server 8123
 ```
 Danach http://localhost:8123 öffnen.
+
+## Tests
+Laufen direkt in Node (ab Version 22), ohne zusätzliche Pakete:
+```bash
+node --test tests/
+```
 
 ## Update ausrollen
 Bei jeder Veröffentlichung `VERSION` in `sw.js` und `APP_BUILD` in `js/app.js` hochzählen, damit iPhones die neue Version laden.

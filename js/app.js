@@ -16,7 +16,7 @@ import { shortName } from './data.js';
 import { slideTo, blurIn, ticker } from './fx.js';
 import { initTheme, setTheme, THEMES, initLsd, toggleLsd } from './theme.js';
 import { initGame } from './game.js';
-import { rewardsPage, maybeCelebrate } from './rewards.js';
+import { rewardsPage, monthPage, maybeCelebrate } from './rewards.js';
 import { initLock, syncLock, lockOn, setPinSheet, clearPin, snapshotsSheet, MODS, mod, applyMods } from './privacy.js';
 
 const view = $('#view');
@@ -35,6 +35,7 @@ const routes = [
   [/^\/food$/, food.render],
   [/^\/more$/, more],
   [/^\/rewards$/, (el) => rewardsPage(el, go)],
+  [/^\/month\/(\d{4}-\d{2})$/, (el, ym) => monthPage(el, ym, go)],
 ];
 
 // again: Seite auch dann neu zeichnen, wenn man schon dort ist
@@ -44,7 +45,7 @@ export function go(path, again = false) {
 }
 
 let lastPath = null;
-const MOD_OF = { train: 'train', plan: 'train', workout: 'train', history: 'train', ex: 'train', progress: 'train', food: 'food', rewards: 'game' };
+const MOD_OF = { train: 'train', plan: 'train', workout: 'train', history: 'train', ex: 'train', progress: 'train', food: 'food', rewards: 'game', month: 'game' };
 function render() {
   let path = location.hash.slice(1) || (mod('train') ? '/train' : '/food');
   const mk = MOD_OF[path.split('/')[1]];
@@ -60,7 +61,7 @@ function render() {
     if (!m) continue;
     document.body.classList.toggle('in-workout', path === '/workout');
     const tab = path.split('/')[1];
-    setTab({ plan: 'train', workout: 'train', history: 'train', rewards: 'train' }[tab] || tab);
+    setTab({ plan: 'train', workout: 'train', history: 'train', rewards: 'train', month: 'train' }[tab] || tab);
     view.innerHTML = '';
     fn(view, ...m.slice(1).map(decodeURIComponent));
     updateActiveBar(path);

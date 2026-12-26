@@ -11,7 +11,7 @@ const SEARCH_ICON = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><
 const BACK_ICON = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 
 // 3D-Figur: Glühfarbe passend zur Akzentfarbe (immer auf dunkler Bühne)
-const GLOW = { saphir: '#6f97ff', platin: '#e8eaf0', gold: '#e9bd5c', kupfer: '#e79c7c', jade: '#6fd1ac', amethyst: '#b99af0', rubin: '#ff7d91', prisma: '#d8ccff' };
+export const GLOW = { saphir: '#6f97ff', platin: '#e8eaf0', gold: '#e9bd5c', kupfer: '#e79c7c', jade: '#6fd1ac', amethyst: '#b99af0', rubin: '#ff7d91', prisma: '#d8ccff', smaragd: '#5fd48d', eis: '#a9dcef', magma: '#ff9a55', rose: '#f3b3c1', neon: '#cdf53f', lagune: '#4fd6d3', aurora: '#8fd0ff' };
 export function figBlock(key) {
   return `<div class="fig3d" data-fig="${key}"><div class="fig-load">3D-Figur lädt …</div><div class="fig-hint">Ziehen zum Drehen</div></div>`;
 }

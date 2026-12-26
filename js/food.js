@@ -3,7 +3,7 @@ import { state, save, currentBW, setBW } from './store.js';
 import { CHEV, askBodyweight } from './app.js';
 import { $, $$, html, raw, esc, toast, sheet, confirmSheet, num, fmt, uid, todayKey, addDays, fmtDayKey, fmtDate, keyToDate, debounce } from './util.js';
 import { ideas, ideaCard, recipeSheet, allIdeasSheet, FILTERS, MEALS_DB } from './meals.js';
-import { game, XP } from './game.js';
+import { game, XP, refreshQuests } from './game.js';
 import { mod } from './privacy.js';
 import { GOALS, goalOf } from './goals.js';
 import {
@@ -512,7 +512,7 @@ function renderWeek(el) {
     ${S.avg ? html`<div class="stats">
       <div><b>${fmt(S.avg.kcal, 0)}</b><span>kcal am Tag, Ziel ${fmt(S.goal.kcal, 0)}</span></div>
       <div><b>${fmt(S.avg.p, 0)} g</b><span>Protein am Tag, Ziel ${fmt(S.goal.p, 0)} g</span></div>
-      <div><b>${S.pHits}/${S.n}</b><span>Tagen mit Protein-Ziel</span></div></div>
+      <div><b>${S.pHits}/${S.n}</b><span>Tage mit Protein-Ziel</span></div></div>
       <p class="dim small" style="margin:8px 4px 0">Schnitt aus ${S.n} ${S.n === 1 ? 'eingetragenen Tag' : 'eingetragenen Tagen'}${S.skipsToday ? ', heute zählt noch nicht mit' : ''}. ${Math.abs(diff) < S.goal.kcal * 0.03 ? 'Du triffst dein Ziel fast genau.' : `Du liegst ${fmt(Math.abs(diff), 0)} kcal ${diff > 0 ? 'über' : 'unter'} deinem Ziel.`}</p>`
       : html`<div class="card muted small">In dieser Woche ist noch nichts eingetragen.</div>`}
     <h2>Kalorien pro Tag</h2>
@@ -594,7 +594,7 @@ export function calorieCalc(after) {
   $('#c-ok', s).onclick = () => {
     const r = calcNeeds(v); if (!r) return;
     pr.height = v.h; pr.age = v.a; pr.activity = v.act;
-    changeGoal(v.goal);
+    if (changeGoal(v.goal)) refreshQuests();
     state.settings.sex = v.sex;
     if (v.w && v.w !== currentBW()) setBW(v.w);
     setGoals({ kcal: r.kcal, p: r.p, c: r.c, f: r.f, calc: true });
