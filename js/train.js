@@ -1,6 +1,6 @@
 // Training: Startseite, Pläne, Live-Training mit Ziffernfeld, Abschluss, Verlauf
 import { state, save, currentBW } from './store.js';
-import { getEx, exCfg, sessionsFor, perHand, e1rm, lastInfo } from './data.js';
+import { getEx, shortName, exCfg, sessionsFor, perHand, e1rm, lastInfo } from './data.js';
 import { suggestion, prsIn } from './strength.js';
 import { $, $$, html, raw, toast, sheet, confirmSheet, num, fmt, fmtDate, fmtDur, fmtMin, uid, weekStart } from './util.js';
 import { thumb, pickExercises, editCfg } from './exlib.js';
@@ -57,7 +57,7 @@ export function home(el) {
       <div class="k">${W.length ? 'Als Nächstes dran' : 'Bereit für dein erstes Training'}</div>
       <div class="t">${next.name}</div>
       <div class="s">${next.items.length} Übungen, ${next.items.reduce((a, it) => a + it.sets, 0)} Sätze, etwa ${Math.max(20, Math.round(next.items.reduce((a, it) => a + it.sets, 0) * 2.3 / 5) * 5)} Minuten</div>
-      <div class="list">${next.items.slice(0, 4).map((it) => getEx(it.exId).n.split(' – ')[0]).join(', ')}${next.items.length > 4 ? ' und mehr' : ''}</div>
+      <div class="list">${next.items.slice(0, 4).map((it) => shortName(it.exId)).join(', ')}${next.items.length > 4 ? ' und mehr' : ''}</div>
       ${questHint(next)}
       <button class="btn primary metal shimmer block" data-start="${next.id}">${raw(I.play)} Training starten</button>
     </div>` : html`<div class="hero"><div class="t">Leg los</div><div class="s">Erstell deinen ersten Plan, dann geht's los.</div><button class="btn primary block" id="new-plan2">Plan erstellen</button></div>`}
@@ -682,7 +682,7 @@ function finishScreen() {
   const comboNow = ((after.day[dk] || {}).combo || 0) - ((before.day[dk] || {}).combo || 0);
   const f = dayFood(dk);
   const rows = [['Training abgeschlossen', bx.workout]];
-  rows.push([`${bx.nSets} Arbeitssätze`, bx.sets]);
+  rows.push([`${bx.nSets} ${bx.nSets === 1 ? 'Arbeitssatz' : 'Arbeitssätze'}`, bx.sets]);
   if (bx.prs.length) rows.push([`${bx.prs.length} ${bx.prs.length === 1 ? 'neuer Rekord' : 'neue Rekorde'}`, bx.prs.length * XP.pr, 1]);
   if (bx.ghostTot) rows.push([`${bx.ghosts} von ${bx.ghostTot} Sätzen stärker als dein Ghost`, bx.ghosts * XP.ghost, bx.ghosts ? 1 : 0]);
   if (comboNow > 0) rows.push(['Combo ×1,5: Protein-Ziel heute geschafft', comboNow, 1]);

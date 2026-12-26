@@ -8,7 +8,10 @@ import * as exlib from './exlib.js';
 import * as progress from './progress.js';
 import * as food from './food.js';
 import { calorieCalc } from './food.js';
-import { needsOnboarding, startOnboarding } from './onboarding.js';
+import { needsOnboarding, startOnboarding, editSetup, planSheet } from './onboarding.js';
+import { goalOf, EXPS } from './goals.js';
+import { gearLabel, ALL_GEAR } from './planner.js';
+import { shortName } from './data.js';
 import { slideTo, blurIn, ticker } from './fx.js';
 import { initTheme, setTheme, THEMES, initLsd, toggleLsd } from './theme.js';
 import { initGame } from './game.js';
@@ -33,7 +36,11 @@ const routes = [
   [/^\/rewards$/, (el) => rewardsPage(el, go)],
 ];
 
-export function go(path) { location.hash = '#' + path; }
+// again: Seite auch dann neu zeichnen, wenn man schon dort ist
+export function go(path, again = false) {
+  if (again && location.hash === '#' + path) { render(); return; }
+  location.hash = '#' + path;
+}
 
 let lastPath = null;
 const MOD_OF = { train: 'train', plan: 'train', workout: 'train', history: 'train', ex: 'train', progress: 'train', food: 'food', rewards: 'game' };
@@ -128,6 +135,13 @@ function more(el) {
     <p class="dim small" style="margin:8px 4px 0" id="theme-hint">${s.lsd ? 'LSD-Modus läuft. 5× schnell auf Auto tippen zum Beenden.' : 'Auto folgt der Einstellung deines iPhones.'}</p>
 
     <h2>Training</h2>
+    <div class="group">
+      <div class="li" data-setup="goal"><div class="meta"><div class="name">Ziel</div><div class="sub">${s.onboarded && state.profile.goal ? goalOf(state.profile.goal).name : 'Noch nicht gewählt'}</div></div>${raw(CHEV)}</div>
+      <div class="li" data-setup="training"><div class="meta"><div class="name">Trainingstage und Erfahrung</div><div class="sub">${state.profile.days ? `${state.profile.days} Tage pro Woche` : 'Noch nicht gewählt'}${state.profile.exp ? ', ' + (EXPS.find((x) => x[0] === state.profile.exp) || EXPS[2])[1] : ''}</div></div>${raw(CHEV)}</div>
+      <div class="li" data-setup="gear"><div class="meta"><div class="name">Geräte</div><div class="sub">${gearLabel(state.profile.gear || ALL_GEAR) || 'Nur Körpergewicht'}</div></div>${raw(CHEV)}</div>
+      <div class="li" data-setup="fav"><div class="meta"><div class="name">Lieblingsübungen</div><div class="sub">${(state.profile.fav || []).length ? state.profile.fav.slice(0, 3).map((id) => shortName(id)).join(', ') + (state.profile.fav.length > 3 ? ` und ${state.profile.fav.length - 3} mehr` : '') : 'Bekommen in deinen Plänen Vorrang'}</div></div>${raw(CHEV)}</div>
+      <div class="li" id="pf-plans"><div class="meta"><div class="name">Pläne passend erstellen</div><div class="sub">Aus Ziel, Tagen, Geräten und Lieblingsübungen</div></div>${raw(CHEV)}</div>
+    </div>
     <div class="card">
       <div class="small muted mb">Pause zwischen Sätzen</div>
       <div class="seg" id="rest-seg">${[60, 90, 120, 150, 180].map((v) => html`<button data-v="${v}" class="${s.restSec === v ? 'on' : ''}">${restLabel(v)}</button>`)}</div>
@@ -176,6 +190,8 @@ function more(el) {
 
   $('#bw-add').onclick = () => askBodyweight(() => more(el));
   $('#pf-calc').onclick = () => calorieCalc(() => more(el));
+  $$('[data-setup]').forEach((r) => r.onclick = () => editSetup(r.dataset.setup, () => more(el)));
+  $('#pf-plans').onclick = () => planSheet(() => more(el));
   $('#pf-onb').onclick = () => startOnboarding(() => go('/train'));
   $('#pf-h').onchange = (e) => { state.profile.height = num(e.target.value); save(); };
   $('#pf-a').onchange = (e) => { state.profile.age = num(e.target.value); save(); };

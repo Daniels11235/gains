@@ -1,6 +1,7 @@
 // Übungsbibliothek, Detailseite, Auswahl-Dialog, eigene Übungen
 import { state, save, currentBW } from './store.js';
-import { allExercises, getEx, exImg, MUSCLES, GROUPS, EQUIP, CATS, exCfg, sessionsFor, bestE1rm, perHand, reindex } from './data.js';
+import { allExercises, getEx, exImg, MUSCLES, GROUPS, EQUIP, CATS, exCfg, exDefaults, sessionsFor, bestE1rm, perHand, reindex } from './data.js';
+import { canDo, isFav, toggleFav } from './planner.js';
 import { exerciseIndex, standardFor, LEVEL } from './strength.js';
 import { $, $$, html, raw, esc, toast, sheet, confirmSheet, num, fmt, fmtDate, lineChart, uid, fileToDataURL, debounce } from './util.js';
 import { go } from './app.js';
@@ -36,7 +37,7 @@ export function animBlock(e) {
 export const muscleLine = (e) => [...e.p.map((m) => MUSCLES[m] || m), EQUIP[e.eq]].filter(Boolean).join(', ');
 
 // ---------- Filter / Suche ----------
-const filt = { q: '', g: 'all', eq: 'all', strOnly: true };
+const filt = { q: '', g: 'all', eq: 'all', strOnly: true, fav: false, mine: false };
 function filtered(f = filt) {
   const q = f.q.trim().toLowerCase();
   const words = q.split(/\s+/).filter(Boolean);
@@ -45,6 +46,8 @@ function filtered(f = filt) {
     if (f.strOnly && !e.custom && !['str', 'oly', 'strong'].includes(e.c) && !q) return false;
     if (grp && !e.p.some((m) => grp[2].includes(m))) return false;
     if (f.eq !== 'all' && e.eq !== f.eq) return false;
+    if (f.fav && !isFav(e.id)) return false;
+    if (f.mine && !canDo(e)) return false;
     if (words.length) {
       const hay = (e.n + ' ' + (e.en || '') + ' ' + e.p.map((m) => MUSCLES[m]).join(' ') + ' ' + (EQUIP[e.eq] || '')).toLowerCase();
       return words.every((w) => hay.includes(w));
@@ -57,10 +60,12 @@ function filterBar(f) {
   return html`
     <div class="search"><span>${raw(SEARCH_ICON)}</span><input class="inp" id="q" type="search" placeholder="Übung suchen (deutsch oder englisch)" value="${f.q}" autocomplete="off"></div>
     <div class="chips mt" id="gchips">
+      <button class="chip ${f.fav ? 'on' : ''}" data-fav="1">★ Favoriten</button>
       <button class="chip ${f.g === 'all' ? 'on' : ''}" data-g="all">Alle</button>
       ${GROUPS.map(([k, l]) => html`<button class="chip ${f.g === k ? 'on' : ''}" data-g="${k}">${l}</button>`)}
     </div>
     <div class="chips" style="margin-top:6px" id="eqchips">
+      ${state.profile.gear ? html`<button class="chip ${f.mine ? 'on' : ''}" data-mine="1">Meine Geräte</button>` : ''}
       <button class="chip ${f.eq === 'all' ? 'on' : ''}" data-eq="all">Alle Geräte</button>
       ${['db', 'bar', 'cable', 'machine', 'body', 'ez', 'kb', 'band'].map((k) => html`<button class="chip ${f.eq === k ? 'on' : ''}" data-eq="${k}">${EQUIP[k]}</button>`)}
     </div>`;
@@ -68,16 +73,18 @@ function filterBar(f) {
 function bindFilter(root, f, refresh) {
   const q = $('#q', root);
   q.oninput = debounce(() => { f.q = q.value; refresh(); }, 160);
-  $$('#gchips .chip', root).forEach((c) => c.onclick = () => { f.g = c.dataset.g; $$('#gchips .chip', root).forEach((x) => x.classList.toggle('on', x === c)); refresh(); });
-  $$('#eqchips .chip', root).forEach((c) => c.onclick = () => { f.eq = c.dataset.eq; $$('#eqchips .chip', root).forEach((x) => x.classList.toggle('on', x === c)); refresh(); });
+  $$('#gchips [data-g]', root).forEach((c) => c.onclick = () => { f.g = c.dataset.g; $$('#gchips [data-g]', root).forEach((x) => x.classList.toggle('on', x === c)); refresh(); });
+  $('[data-fav]', root).onclick = (ev) => { f.fav = !f.fav; ev.currentTarget.classList.toggle('on', f.fav); refresh(); };
+  const mine = $('[data-mine]', root); if (mine) mine.onclick = () => { f.mine = !f.mine; mine.classList.toggle('on', f.mine); refresh(); };
+  $$('#eqchips [data-eq]', root).forEach((c) => c.onclick = () => { f.eq = c.dataset.eq; $$('#eqchips [data-eq]', root).forEach((x) => x.classList.toggle('on', x === c)); refresh(); });
 }
 
 // Liste mit nachladen beim Scrollen
-function renderList(container, items, itemHtml, onClick) {
+function renderList(container, items, itemHtml, onClick, hint = '') {
   let shown = 0;
   const PAGE = 40;
   container.classList.toggle('group', items.length > 0);
-  container.innerHTML = items.length ? '' : '<div class="empty">Keine Übung gefunden. Leg sie als eigene Übung an.</div>';
+  container.innerHTML = items.length ? '' : `<div class="empty">${hint || 'Keine Übung gefunden. Leg sie als eigene Übung an.'}</div>`;
   const sentinel = document.createElement('div');
   const more = () => {
     const frag = document.createElement('div');
@@ -94,7 +101,7 @@ function renderList(container, items, itemHtml, onClick) {
 }
 
 const exRow = (e) => html`<div class="li has-thumb" data-id="${e.id}">${raw(thumb(e))}
-  <div class="meta"><div class="name">${e.n}</div><div class="sub">${muscleLine(e)}${e.custom ? ' · eigene' : ''}</div></div></div>`;
+  <div class="meta"><div class="name">${e.n}</div><div class="sub">${isFav(e.id) ? '★ ' : ''}${muscleLine(e)}${e.custom ? ' · eigene' : ''}</div></div></div>`;
 
 export function library(el) {
   el.innerHTML = html`
@@ -106,7 +113,7 @@ export function library(el) {
   const refresh = () => {
     const items = filtered();
     $('#cnt').textContent = `${items.length} Übungen mit Bildern`;
-    renderList($('#list'), items, exRow, (id) => go('/ex/' + encodeURIComponent(id)));
+    renderList($('#list'), items, exRow, (id) => go('/ex/' + encodeURIComponent(id)), filt.fav && !filt.q ? 'Hier gibt es noch keine Favoriten. Öffne eine Übung und tipp auf den Stern.' : '');
   };
   bindFilter(el, filt, refresh);
   $('#stronly').onclick = (e) => { filt.strOnly = !filt.strOnly; e.target.classList.toggle('on', !filt.strOnly); refresh(); };
@@ -126,7 +133,8 @@ export function detail(el, id) {
   const bw = currentBW();
   el.innerHTML = html`
     <div class="top"><button class="iconbtn" onclick="history.back()">${raw(BACK_ICON)}</button><div class="grow"></div>
-      ${e.custom ? html`<button class="btn ghost small" id="edit-ex">Bearbeiten</button>` : ''}</div>
+      ${e.custom ? html`<button class="btn ghost small" id="edit-ex">Bearbeiten</button>` : ''}
+      <button class="iconbtn fav-b ${isFav(id) ? 'on' : ''}" id="fav-ex" aria-label="Lieblingsübung" aria-pressed="${isFav(id) ? 'true' : 'false'}">${raw('<svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z"/></svg>')}</button></div>
     ${raw(ANIM[id] ? figBlock(ANIM[id]) : animBlock(e))}
     <h1 class="ex-title">${e.n}</h1>
     ${e.en && e.en !== e.n ? html`<div class="dim small">${e.en}</div>` : ''}
@@ -164,6 +172,11 @@ export function detail(el, id) {
     ${e.custom ? html`<button class="btn danger block mt" id="del-ex">Übung löschen</button>` : ''}`;
 
   $('#cfg').onclick = () => editCfg(id, () => detail(el, id));
+  $('#fav-ex').onclick = (ev) => {
+    const on = toggleFav(id), b = ev.currentTarget; save();
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    toast(on ? 'Lieblingsübung: bekommt in neuen Plänen Vorrang' : 'Kein Favorit mehr');
+  };
   bindFig(el);
   if (e.custom) {
     $('#edit-ex').onclick = () => editCustom(e, () => detail(el, id));
@@ -191,7 +204,11 @@ export function editCfg(id, after) {
   $('#c-ok', s).onclick = () => {
     const rmin = num($('#c-min', s).value), rmax = num($('#c-max', s).value), inc = num($('#c-inc', s).value), rest = num($('#c-rest', s).value);
     if (!rmin || !rmax || rmin > rmax) { toast('Wiederholungsbereich prüfen'); return; }
-    state.exSettings[id] = { ...(state.exSettings[id] || {}), rmin, rmax, inc: inc ?? cfg.inc, rest: rest ?? cfg.rest, incSet: true };
+    // Nur merken, was von der Vorgabe abweicht: der Rest folgt weiter deinem Ziel
+    const def = exDefaults(id), own = { ...(state.exSettings[id] || {}), inc: inc ?? cfg.inc, incSet: true };
+    if (rmin === def.rmin && rmax === def.rmax) { delete own.rmin; delete own.rmax; } else { own.rmin = rmin; own.rmax = rmax; }
+    if ((rest ?? cfg.rest) === def.rest) delete own.rest; else own.rest = rest;
+    state.exSettings[id] = own;
     save(); s.close(); after && after();
   };
 }
@@ -237,7 +254,7 @@ export function editCustom(e, after) {
 
 // ---------- Auswahl-Dialog (für Pläne & Workouts) ----------
 export function pickExercises(onDone, { multi = true, title = 'Übungen hinzufügen' } = {}) {
-  const f = { q: '', g: 'all', eq: 'all', strOnly: true };
+  const f = { q: '', g: 'all', eq: 'all', strOnly: true, fav: false, mine: !!state.profile.gear };
   const sel = [];
   const s = sheet(html`
     <div class="top"><button class="iconbtn" data-close>${raw('<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>')}</button>
@@ -248,7 +265,7 @@ export function pickExercises(onDone, { multi = true, title = 'Übungen hinzufü
   const ok = $('#pk-ok', s);
   const upd = () => { ok.textContent = sel.length ? `${sel.length} hinzufügen` : 'Auswählen'; ok.disabled = !sel.length; ok.style.opacity = sel.length ? 1 : .5; };
   const row = (e) => html`<div class="li has-thumb" data-id="${e.id}">${raw(thumb(e))}
-    <div class="meta"><div class="name">${e.n}</div><div class="sub">${muscleLine(e)}</div></div>
+    <div class="meta"><div class="name">${e.n}</div><div class="sub">${isFav(e.id) ? '★ ' : ''}${muscleLine(e)}</div></div>
     ${multi ? raw(`<div class="check ${sel.includes(e.id) ? 'on' : ''}"></div>`) : ''}</div>`;
   const refresh = () => renderList($('#pk-list', s), filtered(f), row, (id, node) => {
     if (!multi) { s.close(); onDone([id]); return; }

@@ -240,7 +240,7 @@ export function suggestion(exId, tmpl) {
     const nw = set ? topW + cfg.inc * (big ? 2 : 1) : topW;
     const luft = extra >= 2 ? `sogar ${minR} statt ${cfg.rmax} Wdh.` : `noch ${Math.round(rirAvg)} Wdh. im Tank`;
     const text = big
-      ? (set ? `Da geht mehr: letztes Mal ${luft}. Heute ${fmtW(nw)} kg${unit}, ein doppelter Schritt.` : `Da geht mehr: letztes Mal ${luft}. Wie viel packst du drauf? Es wird der doppelte Schritt.`)
+      ? (set ? `Da geht mehr: letztes Mal ${luft.replace(/\.$/, '')}. Heute ${fmtW(nw)} kg${unit}, ein doppelter Schritt.` : `Da geht mehr: letztes Mal ${luft.replace(/\.$/, '')}. Wie viel packst du drauf? Es wird der doppelte Schritt.`)
       : set
         ? `Heute ${fmtW(nw)} kg${unit}. Letztes Mal hast du in jedem Arbeitssatz ${cfg.rmax} Wdh. geschafft.`
         : `${lastSets.length === 2 ? '2×' : 'Überall'} ${cfg.rmax} Wdh. geschafft. Wie viel packst du drauf?`;

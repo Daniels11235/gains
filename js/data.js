@@ -1,5 +1,6 @@
 // Übungsdatenbank, Labels und Verlaufs-Helfer
 import { state } from './store.js';
+import { repsFor } from './goals.js';
 
 export const MUSCLES = {
   chest: 'Brust', shoulders: 'Schultern', biceps: 'Bizeps', triceps: 'Trizeps', forearms: 'Unterarme',
@@ -39,6 +40,10 @@ export function reindex() {
 export const allExercises = () => [...(state.customEx || []), ...EX];
 export const getEx = (id) => byId.get(id) || { id, n: 'Unbekannte Übung', p: [], s: [], eq: 'other', c: 'str', img: 0, in: [] };
 
+// Kurzer Name für Aufzählungen: „Bankdrücken – Schrägbank – Kurzhantel“ wird zu „Bankdrücken Schrägbank“
+const GEAR_WORD = /^(Langhantel|Kurzhantel|Kabelzug|Maschine|Hebelmaschine|SZ-Stange|Multipresse|Stehend|Seil|Vorne|stehend|sitzend|kniend|Körpergewicht)$/;
+export const shortName = (id) => getEx(id).n.split(' – ').filter((x, i) => !i || !GEAR_WORD.test(x)).join(' ');
+
 export const exImg = (e, i = 0) => {
   if (e.custom) return e.photo || null;
   if (!e.img) return null;
@@ -56,16 +61,18 @@ export const bwFactor = (e) => BW_LOAD[e.id] ?? (e.eq === 'body' ? 0 : 0);
 
 // ---------- Übungs-Einstellungen (Wdh.-Bereich, Steigerung, Pause) ----------
 const INC = { bar: 2.5, ez: 2.5, machine: 2.5, cable: 2.5, db: 2, kb: 4, body: 2.5, band: 0, other: 2.5 };
-export function exCfg(id) {
+// Vorgabe aus Ziel und Erfahrung. Schaffst du in allen Arbeitssätzen rmax, geht das Gewicht hoch.
+export function exDefaults(id) {
   const e = getEx(id);
-  const def = {
-    rmin: 6, // 8er-Regel: 2 Arbeitssätze à 8 Wdh. → Gewicht hoch
-    rmax: 8,
+  const [rmin, rmax] = repsFor(e, state.profile.goal, state.profile.exp);
+  return {
+    rmin, rmax,
     inc: INC[e.eq] ?? 2.5,
     rest: state.settings.restSec || 150, // eine Satzpause für alles: einfach und einheitlich
   };
-  return { ...def, ...(state.exSettings[id] || {}) };
 }
+// Eigene Einstellungen je Übung gehen immer vor
+export const exCfg = (id) => ({ ...exDefaults(id), ...(state.exSettings[id] || {}) });
 
 // ---------- Kraft-Formeln ----------
 // Epley, ab 15 Wdh. gedeckelt

@@ -25,7 +25,7 @@ function defaults() {
     active: null,
     bodyweight: [],
     food: { log: {}, recent: [], own: [] },
-    profile: { height: null, age: null },
+    profile: { height: null, age: null, gear: null, fav: [] }, // gear null = alle Geräte
     photos: [],
     game: {},
     appv: APPV,

@@ -5,6 +5,8 @@ import { state, save } from './store.js';
 import { getEx, exCfg, lastInfo } from './data.js';
 import { thumb } from './exlib.js';
 import { $, $$, html, raw, toast, sheet, uid } from './util.js';
+import { planSheet } from './onboarding.js';
+import { goalOf } from './goals.js';
 
 const x = (exId, sets, r, note = '', tmpl = null, int = null) => ({ exId, sets, r, note, tmpl, int });
 const bw3 = (r) => [{ r, w: 0 }, { r, w: 0 }, { r, w: 0 }];
@@ -111,12 +113,14 @@ export function adopt(t) {
 export function newPlanSheet(go) {
   const s = sheet(html`<div class="pad"><h3>Neuer Plan</h3>
     <button class="li tpl-empty" id="tp-empty"><div class="tpl-ico">+</div><div class="meta"><div class="name">Leerer Plan</div><div class="sub">Übungen selbst zusammenstellen</div></div></button>
+    <button class="li tpl-empty" id="tp-fit"><div class="tpl-ico">★</div><div class="meta"><div class="name">Passend zu dir</div><div class="sub">${state.profile.goal ? goalOf(state.profile.goal).name + ', ' : ''}mit deinen Geräten und Lieblingsübungen</div></div></button>
     <h2 style="margin-top:18px">Vorlagen</h2>
     <div class="tpl-list">${LIBRARY.map((t) => html`<button class="tpl" data-tpl="${t.id}">
       <div class="tpl-thumbs">${t.plans[0].items.slice(0, 3).map((it) => raw(thumb(getEx(it.exId))))}</div>
       <div class="meta"><div class="name">${t.name}${t.badge ? html` <span class="tpl-badge">${t.badge}</span>` : ''}</div>
         <div class="sub">${t.sub}</div><div class="sub">${t.plans.length > 1 ? `${t.plans.length} Pläne, ` : ''}${count(t)} Übungen, etwa ${t.mins} Minuten</div></div></button>`)}</div></div>`);
   $('#tp-empty', s).onclick = () => { s.close(); const p = { id: uid('p'), name: 'Neuer Plan', items: [] }; state.plans.push(p); save(); go('/plan/' + p.id); };
+  $('#tp-fit', s).onclick = () => { s.close(); planSheet(() => go('/train', true)); };
   $$('[data-tpl]', s).forEach((b) => b.onclick = () => { s.close(); templateSheet(LIBRARY.find((t) => t.id === b.dataset.tpl), go); });
 }
 
