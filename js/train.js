@@ -9,6 +9,7 @@ import { springPop, bump, celebrate } from './fx.js';
 import { playerCard, bindPlayer, questsCard, floatXP, ICO } from './rewards.js';
 import { newPlanSheet } from './templates.js';
 import { mod } from './privacy.js';
+import { backupCard, bindBackupCard } from './backup.js';
 import { game, preview, beatsGhost, XP, dayFood, weekQuests } from './game.js';
 import { bodySVG, legsSVG } from './body.js';
 import { scheduleRest, cancelRest } from './notify.js';
@@ -52,6 +53,7 @@ export function home(el) {
   el.innerHTML = html`
     <h1>Training</h1>
     <p class="page-sub">${nm ? `Hey ${nm}. ` : ''}${dateStr}</p>
+    ${backupCard()}
     ${mod('game') ? playerCard(game()) : ''}
     ${next ? html`<div class="hero beam">
       <div class="k">${W.length ? 'Als Nächstes dran' : 'Bereit für dein erstes Training'}</div>
@@ -91,6 +93,7 @@ export function home(el) {
   $$('[data-hist]').forEach((b) => b.onclick = () => go('/history/' + b.dataset.hist));
   const ah = $('#all-hist'); if (ah) ah.onclick = () => go('/history');
   bindPlayer(el, go);
+  bindBackupCard(el, () => home(el));
 }
 
 // Zahlt der nächste Plan auf eine offene Quest ein?

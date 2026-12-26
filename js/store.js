@@ -28,6 +28,7 @@ function defaults() {
     profile: { height: null, age: null, gear: null, fav: [] }, // gear null = alle Geräte
     photos: [],
     game: {},
+    backup: { last: null, every: 7, snooze: 0, enc: true }, // Erinnerung ans Sichern
     appv: APPV,
   };
 }
@@ -64,6 +65,16 @@ function idbPut(val, key = KEY) {
   });
 }
 
+const idbKeys = () => new Promise((resolve) => {
+  const r = db.transaction(STORE, 'readonly').objectStore(STORE).getAllKeys();
+  r.onsuccess = () => resolve(r.result || []); r.onerror = () => resolve([]);
+});
+const idbDel = (key) => new Promise((resolve, reject) => {
+  const tx = db.transaction(STORE, 'readwrite');
+  tx.objectStore(STORE).delete(key);
+  tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+});
+
 export async function load() {
   let data = null;
   try {
@@ -96,6 +107,7 @@ function migrate(s) {
   s.settings = { ...d.settings, ...s.settings, foodGoals: { ...d.settings.foodGoals, ...(s.settings || {}).foodGoals } };
   s.food = { ...d.food, ...s.food };
   s.profile = { ...d.profile, ...s.profile };
+  s.backup = { ...d.backup, ...s.backup };
   s.game = s.game || {};
   delete s.friends; // Duelle gibt es in GAINS nicht
   // v12: 8er-Regel für alle Übungen (2 Arbeitssätze à 8 Wdh. → Gewicht hoch) und erster Satz = Aufwärmsatz
@@ -136,39 +148,70 @@ window.addEventListener('pagehide', () => save(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(true); });
 
 // ---------- Backup ----------
-// wrap: optional async (text) => verschlüsselter Text (dann landet „verschluesselt“ im Dateinamen)
-export async function exportBackup(wrap = null) {
+// Datei bauen. wrap: optional async (text) => verschlüsselter Text (dann landet „verschluesselt“ im Dateinamen)
+export async function buildBackup(wrap = null) {
   const photos = {};
   for (const p of state.photos || []) { const d = await getPhoto(p.id); if (d) photos[p.id] = d; }
-  let data = JSON.stringify({ app: 'GAINS', exported: new Date().toISOString(), state, photos });
+  const now = new Date();
+  let data = JSON.stringify({ app: 'GAINS', format: 1, exported: now.toISOString(), state, photos });
   if (wrap) data = await wrap(data);
-  const name = `gains-backup-${todayKey()}${wrap ? '-verschluesselt' : ''}.json`;
-  const file = new File([data], name, { type: 'application/json' });
+  const z = (x) => String(x).padStart(2, '0');
+  const name = `gains-backup-${todayKey(now)}-${z(now.getHours())}${z(now.getMinutes())}${wrap ? '-verschluesselt' : ''}.json`;
+  return new File([data], name, { type: 'application/json' });
+}
+// Teilen-Menü öffnen. Muss direkt aus einem Fingertipp heraus aufgerufen werden, sonst blockt iOS.
+// Nur die Datei übergeben: mit Titel oder Text legt iOS sonst eine zweite Textdatei dazu.
+export async function shareBackup(file) {
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'GAINS Backup' }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'abort'; }
+    try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'abort'; }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file);
-  a.download = name;
+  a.download = file.name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   return 'downloaded';
 }
 
-// unwrap: async (obj) => entschlüsseltes Objekt, wird nur bei verschlüsselten Dateien gerufen
-export async function importBackup(file, unwrap = null) {
-  const txt = await file.text();
-  let obj = JSON.parse(txt);
+// Datei lesen und prüfen, ohne etwas zu ändern.
+// unwrap: async (obj) => entschlüsselter Text, wird nur bei verschlüsselten Dateien gerufen
+export async function readBackup(file, unwrap = null) {
+  const parse = (t) => { try { return JSON.parse(t); } catch { throw new Error('Die Datei ist beschädigt oder kein Backup'); } };
+  let obj = parse(await file.text());
   if (obj && obj.enc) {
     if (!unwrap) throw new Error('Backup ist verschlüsselt');
-    obj = JSON.parse(await unwrap(obj));
+    obj = parse(await unwrap(obj));
   }
-  const s = obj.state || obj;
-  if (!s || !Array.isArray(s.workouts) || !Array.isArray(s.plans)) throw new Error('Keine gültige GAINS-Backup-Datei');
+  const s = obj && (obj.state || obj);
+  const list = (x) => Array.isArray(x) && x.every((e) => e && Array.isArray(e.items));
+  if (!s || !list(s.workouts) || !list(s.plans)) throw new Error('Keine gültige GAINS-Backup-Datei');
+  if ((s.appv || 0) > APPV) throw new Error('Das Backup stammt aus einer neueren Version. Aktualisiere zuerst GAINS.');
+  const exported = obj.exported ? Date.parse(obj.exported) || null : null;
+  const log = (s.food || {}).log || {};
+  return {
+    state: s, photos: obj.photos || {},
+    info: { exported, workouts: s.workouts.filter((w) => !w.baseline).length, plans: s.plans.length, foodDays: Object.keys(log).filter((k) => (log[k] || []).length).length, photos: Object.keys(obj.photos || {}).length },
+  };
+}
+// Geprüftes Backup einspielen. Reihenfolge: erst alles vorbereiten und den jetzigen Stand sichern, dann tauschen.
+export async function applyBackup(bk) {
+  const next = migrate(JSON.parse(JSON.stringify(bk.state)));
+  next.appv = APPV;
+  next.backup = { ...next.backup, last: bk.info.exported || (next.backup || {}).last || null, snooze: 0 };
+  await snapshotNow('import');
+  for (const [id, d] of Object.entries(bk.photos)) await putPhoto(id, d);
   for (const k of Object.keys(state)) delete state[k];
-  Object.assign(state, migrate(s));
-  for (const [id, d] of Object.entries(obj.photos || {})) await putPhoto(id, d);
+  Object.assign(state, next);
   await save(true);
+}
+// Kopie des jetzigen Stands, die letzten drei bleiben
+async function snapshotNow(why) {
+  const snap = { at: Date.now(), from: why, state: JSON.parse(JSON.stringify(state)) };
+  const key = `snap-${why}-${snap.at}`;
+  if (!db) { localStorage.setItem('gains-' + key, JSON.stringify(snap)); return; }
+  await idbPut(snap, key);
+  const old = (await idbKeys()).filter((k) => String(k).startsWith(`snap-${why}-`)).sort().slice(0, -3);
+  for (const k of old) await idbDel(k);
 }
 
 export async function resetAll() {
@@ -181,18 +224,14 @@ export async function resetAll() {
 export async function listSnapshots() {
   const out = [];
   if (db) {
-    const keys = await new Promise((resolve) => {
-      const tx = db.transaction(STORE, 'readonly');
-      const r = tx.objectStore(STORE).getAllKeys();
-      r.onsuccess = () => resolve(r.result || []); r.onerror = () => resolve([]);
-    });
+    const keys = await idbKeys();
     for (const k of keys.filter((k) => String(k).startsWith('snap-'))) {
       const v = await new Promise((resolve) => { const tx = db.transaction(STORE, 'readonly'); const r = tx.objectStore(STORE).get(k); r.onsuccess = () => resolve(r.result); r.onerror = () => resolve(null); });
-      if (v) out.push({ key: k, at: v.at, n: (v.state.workouts || []).filter((w) => !w.baseline).length, state: v.state });
+      if (v) out.push({ key: k, at: v.at, why: v.from, n: (v.state.workouts || []).filter((w) => !w.baseline).length, state: v.state });
     }
   } else {
     for (const k of Object.keys(localStorage).filter((k) => k.startsWith('gains-snap-'))) {
-      try { const v = JSON.parse(localStorage.getItem(k)); out.push({ key: k, at: v.at, n: (v.state.workouts || []).filter((w) => !w.baseline).length, state: v.state }); } catch { /* kaputt */ }
+      try { const v = JSON.parse(localStorage.getItem(k)); out.push({ key: k, at: v.at, why: v.from, n: (v.state.workouts || []).filter((w) => !w.baseline).length, state: v.state }); } catch { /* kaputt */ }
     }
   }
   return out.sort((a, b) => b.at - a.at);

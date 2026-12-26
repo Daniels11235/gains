@@ -1,4 +1,5 @@
-import { state, load, save, exportBackup, importBackup, resetAll, currentBW, setBW } from './store.js';
+import { state, load, save, resetAll, currentBW, setBW } from './store.js';
+import { backupSheet, restoreFlow, backupLabel, everySeg } from './backup.js';
 import { loadExercises } from './data.js';
 import { $, $$, html, raw, toast, sheet, confirmSheet, num, fmt, fmtDur, lineChart, keyToDate, unlockAudio } from './util.js';
 import * as train from './train.js';
@@ -16,7 +17,7 @@ import { slideTo, blurIn, ticker } from './fx.js';
 import { initTheme, setTheme, THEMES, initLsd, toggleLsd } from './theme.js';
 import { initGame } from './game.js';
 import { rewardsPage, maybeCelebrate } from './rewards.js';
-import { encrypt, decrypt, askPassword, initLock, lockOn, setPinSheet, clearPin, snapshotsSheet, MODS, mod, applyMods } from './privacy.js';
+import { initLock, syncLock, lockOn, setPinSheet, clearPin, snapshotsSheet, MODS, mod, applyMods } from './privacy.js';
 
 const view = $('#view');
 const CHEV = '<svg class="chev" viewBox="0 0 8 13"><path d="M1.5 1.5l5 5-5 5"/></svg>';
@@ -105,6 +106,14 @@ function updateActiveBar(path) {
   bar.onclick = () => go('/workout');
 }
 
+// Nach dem Einspielen oder Zurückholen: alles aus den neuen Daten neu aufbauen
+async function reloadAll() {
+  syncLock();
+  await loadExercises();
+  initGame(); applyMods(); initTheme(state.settings.theme); initLsd(state.settings.lsd);
+  render();
+}
+
 // ---------- Mehr ----------
 function more(el) {
   const bw = currentBW();
@@ -174,10 +183,11 @@ function more(el) {
 
     <h2>Daten</h2>
     <div class="group">
-      <div class="li" id="bk-exp"><div class="meta"><div class="name">Backup exportieren</div><div class="sub">Optional mit Passwort verschlüsselt, z. B. für iCloud Drive</div></div>${raw(CHEV)}</div>
-      <label class="li"><div class="meta"><div class="name">Backup importieren</div><div class="sub">Ersetzt die Daten auf diesem iPhone</div></div>${raw(CHEV)}<input type="file" accept="application/json,.json" id="bk-imp" hidden></label>
-      <div class="li" id="bk-snap"><div class="meta"><div class="name">Frühere Stände</div><div class="sub">Automatische Kopien vor Updates</div></div>${raw(CHEV)}</div>
+      <div class="li" id="bk-exp"><div class="meta"><div class="name">Backup sichern</div><div class="sub">${backupLabel()}</div></div>${raw(CHEV)}</div>
+      <label class="li"><div class="meta"><div class="name">Backup einspielen</div><div class="sub">Du siehst vorher, was drin ist</div></div>${raw(CHEV)}<input type="file" accept="application/json,.json" id="bk-imp" hidden></label>
+      <div class="li" id="bk-snap"><div class="meta"><div class="name">Frühere Stände</div><div class="sub">Automatische Kopien vor Updates und Backups</div></div>${raw(CHEV)}</div>
     </div>
+    <div class="card"><div class="small muted mb">Ans Backup erinnern nach</div><div class="seg" id="bk-every">${everySeg()}</div></div>
     <p class="dim small" style="margin:0 4px">${state.workouts.filter((w) => !w.baseline).length} Trainings, ${state.plans.length} Pläne und ${Object.keys(state.food.log).length} Tage Ernährung liegen nur auf diesem Gerät.</p>
 
     <h2>App</h2>
@@ -231,22 +241,9 @@ function more(el) {
     setTheme(s.theme, ev, () => $$('#theme-seg button').forEach((x) => x.classList.toggle('on', x === b)));
   });
   $$('#sex-seg button').forEach((b) => b.onclick = () => { s.sex = b.dataset.v; save(); $$('#sex-seg button').forEach((x) => x.classList.toggle('on', x === b)); });
-  $('#bk-exp').onclick = () => {
-    const sh = sheet(html`<div class="pad"><h3>Backup exportieren</h3><p class="muted small">Enthält alles: Trainings, Pläne, Ernährung, Gewicht und Fotos.</p>
-      <button class="btn primary block mt" id="bx-enc">Mit Passwort verschlüsseln</button>
-      <button class="btn block mt" id="bx-plain">Ohne Verschlüsselung</button>
-      <p class="dim tiny mt">Verschlüsselt mit AES-256. Ohne Passwort kann niemand die Datei öffnen, auch wir nicht. Passwort gut merken.</p></div>`);
-    const run = async (wrap) => { sh.close(); try { const r = await exportBackup(wrap); if (r === 'downloaded') toast('Backup heruntergeladen'); } catch (e) { toast('Export fehlgeschlagen', 3000); } };
-    $('#bx-plain', sh).onclick = () => run(null);
-    $('#bx-enc', sh).onclick = async () => {
-      sh.close();
-      const pw = await askPassword('Passwort für das Backup', { confirm: true, hint: 'Mindestens 6 Zeichen. Ohne dieses Passwort lässt sich das Backup nicht wiederherstellen.' });
-      if (!pw) return;
-      toast('Verschlüssle …');
-      run(async (text) => JSON.stringify(await encrypt(text, pw)));
-    };
-  };
-  $('#bk-snap').onclick = () => snapshotsSheet(() => { initGame(); initTheme(state.settings.theme); initLsd(state.settings.lsd); applyMods(); render(); });
+  $('#bk-exp').onclick = () => backupSheet(() => more(el));
+  $$('#bk-every button').forEach((b) => b.onclick = () => { state.backup = { ...state.backup, every: +b.dataset.v, snooze: 0 }; save(); $$('#bk-every button').forEach((x) => x.classList.toggle('on', x === b)); });
+  $('#bk-snap').onclick = () => snapshotsSheet(reloadAll);
   $$('[data-mod]').forEach((c) => c.onchange = () => {
     const m = { ...(state.settings.mod || {}) };
     m[c.dataset.mod] = c.checked;
@@ -258,12 +255,11 @@ function more(el) {
     else { confirmSheet('App-Sperre ausschalten?', '', 'Ausschalten').then((ok) => { if (ok) { clearPin(); toast('App-Sperre aus'); } more(el); }); }
   };
   $('#bk-imp').onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    if (!(await confirmSheet('Backup importieren?', 'Die Daten auf diesem iPhone werden durch das Backup ersetzt.', 'Importieren'))) return;
-    try { await importBackup(f, async (obj) => { const pw = await askPassword('Backup-Passwort', { hint: 'Dieses Backup ist verschlüsselt.' }); if (!pw) throw new Error('Abgebrochen'); return decrypt(obj, pw); }); await loadExercises(); initGame(); initTheme(state.settings.theme); initLsd(state.settings.lsd); toast('Backup importiert'); render(); } catch (err) { toast(err.message, 3500); }
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    await restoreFlow(f, reloadAll);
   };
   $('#reset').onclick = async () => {
-    if (!(await confirmSheet('Alle Daten löschen?', 'Trainings, Pläne, Ernährung und Gewicht werden gelöscht. Exportier vorher ein Backup.', 'Alles löschen', true))) return;
+    if (!(await confirmSheet('Alle Daten löschen?', 'Trainings, Pläne, Ernährung und Gewicht werden gelöscht. Sicher vorher ein Backup.', 'Alles löschen', true))) return;
     await resetAll(); initGame(); initTheme(state.settings.theme); initLsd(state.settings.lsd); toast('Daten gelöscht'); go('/train');
   };
 }

@@ -8,6 +8,7 @@ import { mod } from './privacy.js';
 import { GOALS, goalOf } from './goals.js';
 import { ACT, calcNeeds } from './nutrition.js';
 import { changeGoal } from './onboarding.js';
+import { backupCard, bindBackupCard } from './backup.js';
 
 let ideaF = 'fit';
 
@@ -37,6 +38,7 @@ export function render(el) {
   const C = 2 * Math.PI * 52;
   el.innerHTML = html`
     <div class="top"><h1>Essen</h1><button class="iconbtn" id="goals" aria-label="Ziele">${raw(I.gear)}</button></div>
+    ${mod('train') ? '' : backupCard()}
     <div class="day-nav">
       <button class="iconbtn plain" id="prev">${raw(I.l)}</button><b>${fmtDayKey(day)}</b><button class="iconbtn plain" id="next">${raw(I.r)}</button>
     </div>
@@ -74,6 +76,7 @@ export function render(el) {
   $('#prev').onclick = () => { day = addDays(day, -1); render(el); };
   $('#next').onclick = () => { day = addDays(day, 1); render(el); };
   $('#goals').onclick = () => goalsSheet(() => render(el));
+  bindBackupCard(el, () => render(el));
   $('#calc-open').onclick = () => calorieCalc(() => render(el));
   $$('[data-add]').forEach((b) => b.onclick = () => addSheet(b.dataset.add, () => render(el)));
   const left = { kcal: g.kcal - tot.kcal, p: g.p - tot.p };

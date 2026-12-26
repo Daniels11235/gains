@@ -1003,3 +1003,7 @@ body.kp-open .rir { display: none; }
 .plan-pv .row { gap: 10px; margin-bottom: 4px; }
 .plan-pv .muted.small { line-height: 1.45; }
 .sheet .plan-pv, .sheet #ob-split { background: var(--graphite); }
+
+/* ---------- Backup ---------- */
+.bk-card { box-shadow: inset 0 0 0 1.5px var(--acc-ink); }
+.bk-card p { margin: 6px 0 14px; line-height: 1.45; }

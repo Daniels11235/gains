@@ -52,8 +52,10 @@ async function hashPin(pin, salt) {
 }
 export const lockOn = () => !!(state.settings.lock && state.settings.lock.hash);
 let hiddenAt = 0;
+// Merker für index.html, damit die App schon vor dem ersten Bild gesperrt ist
+export const syncLock = () => { try { localStorage.setItem('gains-lock', lockOn() ? '1' : ''); } catch { /* privat */ } };
 export function initLock() {
-  try { localStorage.setItem('gains-lock', lockOn() ? '1' : ''); } catch { /* privat */ }
+  syncLock();
   if (lockOn()) showLock();
   else document.documentElement.classList.remove('locked');
   document.addEventListener('visibilitychange', () => {
@@ -113,8 +115,8 @@ export function clearPin() { state.settings.lock = null; save(); try { localStor
 // ---------- Schnappschüsse ----------
 export async function snapshotsSheet(after) {
   const list = await listSnapshots();
-  const s = sheet(html`<div class="pad"><h3>Frühere Stände</h3><p class="muted small">Vor jedem größeren Update legt GAINS automatisch eine Kopie deiner Daten auf dem iPhone ab.</p>
-    ${list.length ? html`<div class="group" style="background:var(--graphite)">${list.map((x, i) => html`<div class="li" data-snap="${i}"><div class="meta"><div class="name">Stand vom ${fmtDate(x.at)}</div><div class="sub">${x.n} Trainings</div></div><span class="btn small">Zurückholen</span></div>`)}</div>`
+  const s = sheet(html`<div class="pad"><h3>Frühere Stände</h3><p class="muted small">Vor größeren Updates und vor jedem Einspielen eines Backups legt GAINS eine Kopie auf dem iPhone ab. Sie ersetzt kein Backup: Löschst du die App, ist auch die Kopie weg.</p>
+    ${list.length ? html`<div class="group" style="background:var(--graphite)">${list.map((x, i) => html`<div class="li" data-snap="${i}"><div class="meta"><div class="name">Stand vom ${fmtDate(x.at)}</div><div class="sub">${x.n} ${x.n === 1 ? 'Training' : 'Trainings'}, ${x.why === 'import' ? 'vor dem Einspielen' : 'vor einem Update'}</div></div><span class="btn small">Zurückholen</span></div>`)}</div>`
       : html`<div class="empty small">Noch keine Schnappschüsse.</div>`}</div>`);
   $$('[data-snap]', s).forEach((r) => r.onclick = async () => {
     if (!(await confirmSheet('Diesen Stand zurückholen?', 'Deine aktuellen Daten werden durch den alten Stand ersetzt. Tipp: Exportier vorher ein Backup.', 'Zurückholen', true))) return;
