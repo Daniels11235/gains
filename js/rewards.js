@@ -21,7 +21,6 @@ export const ICO = {
   medal: '<svg viewBox="0 0 24 24"><path d="M7 3.5h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4.5v1.5A3 3 0 0 0 7.5 10M17 5.5h2.5v1.5a3 3 0 0 1-3 3M12 13.5v3.5M8.5 20.5h7M9.5 20.5c0-2 1-3.5 2.5-3.5s2.5 1.5 2.5 3.5"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
   share: '<svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5v6A2 2 0 0 0 7 20.5h10a2 2 0 0 0 2-2v-6"/></svg>',
-  duel: '<svg viewBox="0 0 24 24"><path d="M4 20l7-7M4 16v4h4M14.5 4.5L20 4l-.5 5.5L10 19l-5-5z"/><path d="M20 20l-7-7M20 16v4h-4M9.5 4.5L4 4l.5 5.5L8 13"/></svg>',
   rank: '<svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.9v9.2L12 21.5l-8.5-4.9V7.4z"/><path d="M12 8l4 2.3v4.4L12 17l-4-2.3v-4.4z"/></svg>',
 };
 
@@ -150,7 +149,7 @@ export function rewardsPage(el, go) {
       <div class="pc-s">${n0(G.into)} von ${n0(G.need)} XP · insgesamt ${n0(G.xp)} XP</div>
       ${nextTitle ? html`<div class="dim small mt">Nächster Titel: ${nextTitle[1]} ab Level ${nextTitle[0]}</div>` : ''}
     </div>
-    <div class="row gap mt"><button class="btn primary metal grow" id="rw-share">${raw(ICO.share)} Teilen</button><button class="btn grow" id="rw-friends">${raw(ICO.duel)} Duelle</button></div>
+    <div class="row gap mt"><button class="btn primary metal grow" id="rw-share">${raw(ICO.share)} Teilen</button></div>
 
     <h2>Akzentfarbe</h2>
     <div class="sw-grid">${ACCENTS.map((a) => {
@@ -196,7 +195,6 @@ export function rewardsPage(el, go) {
     rewardsPage(el, go);
   };
   $('#rw-share').onclick = () => shareCard(G);
-  $('#rw-friends').onclick = () => go('/friends');
 }
 
 // ---------- XP-Pop im Training ----------
@@ -276,12 +274,10 @@ async function recap() {
   const qs = (state.game.quests || {})[last] || [];
   const wkInfo = G.weeks.find((w) => w.ws === last) || {};
   const qd = qs.filter((q) => { const v = q.k === 'sets' ? (wk.sets || {})[q.m] || 0 : q.k === 'protein' ? wk.protein : q.k === 'log' ? wk.logged : q.k === 'ghost' ? wk.ghosts : q.k === 'pr' ? wk.prs : wk.sessions; return (v || 0) >= q.of; }).length;
-  const fr = (state.friends || []).filter((f) => f.ws === last);
-  const place = fr.length ? 1 + fr.filter((f) => f.xpWeek > Math.round(wk.xp)).length : 0;
   const cell = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
   const r = await overlay(`<div class="k">KW ${isoWeek(last)} IM RÜCKBLICK</div><div class="h">+${n0(wk.xp)} XP</div>
     <div class="p">${wkInfo.st === 'perfect' ? `Wochenziel geschafft. Deine Serie steht bei <b>${G.streak} ${G.streak === 1 ? 'Woche' : 'Wochen'}</b>.` : wkInfo.st === 'shield' ? 'Wochenziel verpasst, aber dein <b>Schutzschild</b> hat die Serie gerettet.' : `Wochenziel diesmal verpasst (${wk.sessions} von ${G.target}). Neue Woche, neue Chance.`}</div>
-    <div class="recap">${cell(wk.sessions, 'Trainings')}${cell(wk.prs, 'Rekorde')}${cell(wk.ghosts, 'Ghost besiegt')}${cell(wk.protein || 0, 'Protein-Tage')}${qs.length ? cell(`${qd}/${qs.length}`, 'Quests') : ''}${place ? cell(`#${place}`, `von ${fr.length + 1} im Duell`) : ''}</div>`,
+    <div class="recap">${cell(wk.sessions, 'Trainings')}${cell(wk.prs, 'Rekorde')}${cell(wk.ghosts, 'Ghost besiegt')}${cell(wk.protein || 0, 'Protein-Tage')}${qs.length ? cell(`${qd}/${qs.length}`, 'Quests') : ''}</div>`,
     ['Teilen', 'Weiter']);
   if (r === 0) shareCard(G, last);
   return true;

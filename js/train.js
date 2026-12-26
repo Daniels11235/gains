@@ -7,7 +7,6 @@ import { thumb, pickExercises, editCfg } from './exlib.js';
 import { go, CHEV, countUp } from './app.js';
 import { springPop, bump, celebrate } from './fx.js';
 import { playerCard, bindPlayer, questsCard, floatXP, ICO } from './rewards.js';
-import { duelCard } from './friends.js';
 import { newPlanSheet } from './templates.js';
 import { mod } from './privacy.js';
 import { game, preview, beatsGhost, XP, dayFood, weekQuests } from './game.js';
@@ -64,7 +63,6 @@ export function home(el) {
     </div>` : html`<div class="hero"><div class="t">Leg los</div><div class="s">Erstell deinen ersten Plan, dann geht's los.</div><button class="btn primary block" id="new-plan2">Plan erstellen</button></div>`}
 
     ${mod('game') ? questsCard() : ''}
-    ${mod('game') ? duelCard() : ''}
     <h2>Diese Woche <span class="act">Ziel: ${game().target} Trainings</span></h2>
     <div class="week">${days.map((d) => html`<div class="${d.done ? 'done' : ''} ${d.today ? 'today' : ''}">${d.d}<i></i></div>`)}</div>
     <div class="inline-stats">
@@ -93,8 +91,6 @@ export function home(el) {
   $$('[data-hist]').forEach((b) => b.onclick = () => go('/history/' + b.dataset.hist));
   const ah = $('#all-hist'); if (ah) ah.onclick = () => go('/history');
   bindPlayer(el, go);
-  const fo = $('#fr-open'); if (fo) fo.onclick = () => go('/friends');
-  $$('.board [data-fr]').forEach((r) => r.onclick = () => go('/friends'));
 }
 
 // Zahlt der nächste Plan auf eine offene Quest ein?

@@ -123,7 +123,7 @@ export async function snapshotsSheet(after) {
 }
 
 // ---------- Module ----------
-export const MODS = [['train', 'Training', 'Pläne, Live-Training, Übungen, Fortschritt'], ['food', 'Ernährung', 'Kalorien, Barcode, Mahlzeiten-Ideen'], ['game', 'Level & Belohnungen', 'XP, Quests, Combo, Duelle, Feiern']];
+export const MODS = [['train', 'Training', 'Pläne, Live-Training, Übungen, Fortschritt'], ['food', 'Ernährung', 'Kalorien, Barcode, Mahlzeiten-Ideen'], ['game', 'Level & Belohnungen', 'XP, Quests, Combo, Ränge, Feiern']];
 export const mod = (k) => ((state.settings.mod || {})[k] !== false);
 export function applyMods() {
   for (const [k] of MODS) document.body.classList.toggle('mod-no-' + k, !mod(k));

@@ -323,7 +323,6 @@ export function applyAccent(id = DEFAULT_ACCENT) {
 }
 export function initGame() {
   state.game ||= {};
-  if (!state.game.uid) { state.game.uid = Math.random().toString(36).slice(2, 10); save(); }
   applyAccent(state.game.accent);
 }
 

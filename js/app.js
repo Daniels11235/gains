@@ -13,7 +13,6 @@ import { slideTo, blurIn, ticker } from './fx.js';
 import { initTheme, setTheme, THEMES, initLsd, toggleLsd } from './theme.js';
 import { initGame } from './game.js';
 import { rewardsPage, maybeCelebrate } from './rewards.js';
-import { friendsPage } from './friends.js';
 import { encrypt, decrypt, askPassword, initLock, lockOn, setPinSheet, clearPin, snapshotsSheet, MODS, mod, applyMods } from './privacy.js';
 
 const view = $('#view');
@@ -32,13 +31,12 @@ const routes = [
   [/^\/food$/, food.render],
   [/^\/more$/, more],
   [/^\/rewards$/, (el) => rewardsPage(el, go)],
-  [/^\/friends$/, (el) => friendsPage(el, go)],
 ];
 
 export function go(path) { location.hash = '#' + path; }
 
 let lastPath = null;
-const MOD_OF = { train: 'train', plan: 'train', workout: 'train', history: 'train', ex: 'train', progress: 'train', food: 'food', rewards: 'game', friends: 'game' };
+const MOD_OF = { train: 'train', plan: 'train', workout: 'train', history: 'train', ex: 'train', progress: 'train', food: 'food', rewards: 'game' };
 function render() {
   let path = location.hash.slice(1) || (mod('train') ? '/train' : '/food');
   const mk = MOD_OF[path.split('/')[1]];
@@ -54,7 +52,7 @@ function render() {
     if (!m) continue;
     document.body.classList.toggle('in-workout', path === '/workout');
     const tab = path.split('/')[1];
-    setTab({ plan: 'train', workout: 'train', history: 'train', rewards: 'train', friends: 'train' }[tab] || tab);
+    setTab({ plan: 'train', workout: 'train', history: 'train', rewards: 'train' }[tab] || tab);
     view.innerHTML = '';
     fn(view, ...m.slice(1).map(decodeURIComponent));
     updateActiveBar(path);
@@ -155,7 +153,7 @@ function more(el) {
 
     <h2>Privatsphäre</h2>
     <div class="card privacy"><b>Deine Daten gehören dir.</b>
-      <p class="muted small" style="margin:6px 0 0;line-height:1.5">Kein Konto, keine Cloud, kein Tracking. Alles liegt nur auf diesem iPhone. Ins Internet gehen nur Suchbegriffe und Barcodes an Open Food Facts${notifyOn() ? ' und für die Pause-Mitteilung die nächste Übung an ntfy.sh' : ''}. Freunde sehen nur, was in deinem Code steht.</p></div>
+      <p class="muted small" style="margin:6px 0 0;line-height:1.5">Kein Konto, keine Cloud, kein Tracking. Alles liegt nur auf diesem iPhone. Ins Internet gehen nur Suchbegriffe und Barcodes an Open Food Facts${notifyOn() ? ' und für die Pause-Mitteilung die nächste Übung an ntfy.sh' : ''}.</p></div>
     <div class="group">
       <label class="li"><div class="meta"><div class="name">App-Sperre mit PIN</div><div class="sub">Schützt Fotos, Gewicht und Ernährung vor neugierigen Blicken</div></div><input type="checkbox" class="switch" id="pin-sw" ${lockOn() ? 'checked' : ''}></label>
     </div>

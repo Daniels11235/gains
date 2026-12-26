@@ -28,7 +28,6 @@ function defaults() {
     profile: { height: null, age: null },
     photos: [],
     game: {},
-    friends: [],
     appv: APPV,
   };
 }
@@ -118,6 +117,7 @@ function migrate(s) {
   s.food = { ...d.food, ...s.food };
   s.profile = { ...d.profile, ...s.profile };
   s.game = s.game || {};
+  delete s.friends; // Duelle gibt es in GAINS nicht
   // v12: 8er-Regel für alle Übungen (2 Arbeitssätze à 8 Wdh. → Gewicht hoch) und erster Satz = Aufwärmsatz
   if ((s.appv || 10) < 12) {
     for (const id of Object.keys(s.exSettings || {})) s.exSettings[id] = { ...s.exSettings[id], rmin: 6, rmax: 8 };
