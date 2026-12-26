@@ -16,6 +16,7 @@ function defaults() {
       theme: 'dark',
       lsd: false,
       foodGoals: { kcal: 2800, p: 160, c: 330, f: 85 },
+      foodSplit: { on: false, pct: 25, wd: [] }, // mehr Kohlenhydrate an Trainingstagen, wd: 0 = Montag
       seenIntro: false,
     },
     customEx: [],
@@ -24,7 +25,8 @@ function defaults() {
     workouts: [],
     active: null,
     bodyweight: [],
-    food: { log: {}, recent: [], own: [] },
+    // fav: Favoriten · meals: eigene Mahlzeiten · dayType: von Hand gesetzte Trainings-/Ruhetage · goalLog: Ziele mit Datum
+    food: { log: {}, recent: [], own: [], fav: [], meals: [], dayType: {}, goalLog: [], checkedAt: null },
     profile: { height: null, age: null, gear: null, fav: [] }, // gear null = alle Geräte
     photos: [],
     game: {},

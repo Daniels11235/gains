@@ -6,6 +6,7 @@ import { getEx, e1rm, setLoad, bwFactor, exCfg, perHand, nameKey, MUSCLES, sessi
 import { muscleStrength, STRENGTH_MUSCLES } from './strength.js';
 import { weekStart, todayKey } from './util.js';
 import { mod } from './privacy.js';
+import { sumVals, goalFor } from './nutrition.js';
 
 const DAY = 864e5, WEEK = 7 * DAY;
 
@@ -92,15 +93,11 @@ export const SECRET_LVL = 30;
 // ---------- XP-Regeln ----------
 export const XP = { workout: 100, set: 5, setCap: 40, pr: 50, ghost: 10, protein: 40, kcal: 30, comboMul: 0.5, quest: 150, questAll: 200, perfectWeek: 150, rankStep: 60, achievement: 100 };
 
-const entryVals = (e) => {
-  const k = e.quick ? 1 : (e.g || 0) / 100;
-  return { kcal: (e.per100.kcal || 0) * k, p: (e.per100.p || 0) * k };
-};
+// Tageswerte, gemessen am Ziel, das an diesem Tag galt
 export function dayFood(key) {
   const list = state.food.log[key] || [];
-  const t = list.reduce((a, e) => { const v = entryVals(e); a.kcal += v.kcal; a.p += v.p; return a; }, { kcal: 0, p: 0 });
-  const g = state.settings.foodGoals;
-  return { ...t, n: list.length, pHit: list.length > 0 && t.p >= g.p * 0.95, kHit: list.length > 0 && t.kcal >= g.kcal * 0.9 && t.kcal <= g.kcal * 1.1, pGoal: g.p };
+  const t = sumVals(list), g = goalFor(key);
+  return { kcal: t.kcal, p: t.p, n: list.length, pHit: list.length > 0 && t.p >= g.p * 0.95, kHit: list.length > 0 && t.kcal >= g.kcal * 0.9 && t.kcal <= g.kcal * 1.1, pGoal: g.p };
 }
 export const weeklyTarget = () => Math.max(2, Math.min(6, state.profile.days || 3));
 

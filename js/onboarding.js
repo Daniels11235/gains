@@ -4,7 +4,7 @@ import { state, save, setBW, currentBW } from './store.js';
 import { getEx, e1rm, perHand, lastInfo, shortName, GROUPS, EQUIP } from './data.js';
 import { standardFor, strengthColor } from './strength.js';
 import { bodySVG, legsSVG } from './body.js';
-import { calcNeeds, ACT } from './nutrition.js';
+import { calcNeeds, ACT, setGoals } from './nutrition.js';
 import { GOALS, goalOf, EXPS, repsFor } from './goals.js';
 import { GEAR, ALL_GEAR, PRESETS, presetOf, canDo, SPLITS, splitFor, buildPlans, applyPlans, untouched, minutesFor, popular } from './planner.js';
 import { thumb } from './exlib.js';
@@ -114,7 +114,7 @@ export function startOnboarding(after) {
     state.profile = { ...state.profile, height: d.h, age: d.a, activity: d.act };
     saveSetup(d);
     if (d.w && d.w !== currentBW()) setBW(d.w);
-    if (r) state.settings.foodGoals = { kcal: r.kcal, p: r.p, c: r.c, f: r.f, calc: true };
+    if (r) setGoals({ kcal: r.kcal, p: r.p, c: r.c, f: r.f, calc: true });
     // Startwerte als eigener Eintrag (zählt für Kraft-Balance und Vorbelegung, nicht als Training)
     const items = Object.values(d.lifts).filter((l) => l.w != null && l.r).map((l) => ({ exId: l.id, sets: [{ r: l.r, w: l.w, done: true, warm: false }] }));
     state.workouts = state.workouts.filter((w) => !w.baseline);
@@ -295,7 +295,7 @@ export function editSetup(key, after) {
     // Berechnete Kalorien ziehen mit, von Hand eingetragene Ziele bleiben
     if (goalNew && state.settings.foodGoals.calc) {
       const r = calcNeeds(d);
-      if (r) { state.settings.foodGoals = { kcal: r.kcal, p: r.p, c: r.c, f: r.f, calc: true }; toast(`Neues Tagesziel: ${fmt(r.kcal, 0)} kcal`); }
+      if (r) { setGoals({ kcal: r.kcal, p: r.p, c: r.c, f: r.f, calc: true }); toast(`Neues Tagesziel: ${fmt(r.kcal, 0)} kcal`); }
     }
     save();
     after && after();

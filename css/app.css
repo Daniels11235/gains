@@ -1007,3 +1007,31 @@ body.kp-open .rir { display: none; }
 /* ---------- Backup ---------- */
 .bk-card { box-shadow: inset 0 0 0 1.5px var(--acc-ink); }
 .bk-card p { margin: 6px 0 14px; line-height: 1.45; }
+
+/* ---------- Ernährung: schneller eintragen, Woche ---------- */
+.ftabs button { font-size: 12.5px; padding: 9px 2px; }
+.daykind { margin: -6px 0 12px; }
+.food-row.often { padding: 10px 14px 10px 8px; }
+.food-row.often::before { left: 14px; }
+.food-row.often .meta:first-child { padding-left: 8px; }
+button.star { border: 0; background: none; padding: 0; width: 40px; height: 40px; }
+.food-row .addbtn { flex: none; width: 38px; height: 38px; }
+.meal-act { padding: 4px 14px 10px; }
+.meal-act .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.wd-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wd-row button { height: 42px; border: 0; border-radius: 12px; background: var(--graphite); color: var(--pewter); font-weight: 600; font-size: 14px; }
+.wd-row button.on { background: var(--acc); color: var(--on-acc); }
+.wk-read { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.wk-read b { font-family: var(--display); font-stretch: 118%; font-weight: 700; font-size: 20px; }
+.wk-read span { font-size: 13px; color: var(--pewter); text-align: right; }
+.wk-bars { display: grid; grid-template-columns: repeat(7, 1fr); }
+.wk-bars button { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--pewter); }
+.wk-bars .col { position: relative; width: 100%; height: 130px; border-bottom: 1px solid var(--hair); }
+.wk-bars i { position: absolute; left: 50%; bottom: 0; width: 20px; margin-left: -10px; border-radius: 4px 4px 0 0; background: var(--acc-ink); opacity: .55; transition: height .5s var(--ease), opacity .2s; }
+.wk-bars .on i { opacity: 1; }
+.wk-bars u { position: absolute; left: 50%; width: 30px; margin-left: -15px; height: 2px; background: var(--platinum); text-decoration: none; }
+.wk-bars em { font-style: normal; font-size: 13px; }
+.wk-bars .on em { color: var(--platinum); font-weight: 650; }
+.wk-key { margin-top: 12px; font-size: 12.5px; color: var(--pewter); }
+.wk-key span { display: inline-flex; align-items: center; gap: 7px; }
+.wk-key u { width: 18px; height: 2px; background: var(--platinum); }
