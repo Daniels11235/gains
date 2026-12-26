@@ -10,13 +10,13 @@ const SEARCH_ICON = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><
 const BACK_ICON = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 
 // 3D-Figur: Glühfarbe passend zur Akzentfarbe (immer auf dunkler Bühne)
-const GLOW = { platin: '#e8eaf0', gold: '#e9bd5c', kupfer: '#e79c7c', jade: '#6fd1ac', amethyst: '#b99af0', rubin: '#ff7d91', prisma: '#d8ccff' };
+const GLOW = { saphir: '#6f97ff', platin: '#e8eaf0', gold: '#e9bd5c', kupfer: '#e79c7c', jade: '#6fd1ac', amethyst: '#b99af0', rubin: '#ff7d91', prisma: '#d8ccff' };
 export function figBlock(key) {
   return `<div class="fig3d" data-fig="${key}"><div class="fig-load">3D-Figur lädt …</div><div class="fig-hint">Ziehen zum Drehen</div></div>`;
 }
 export function bindFig(root) {
   const box = root.querySelector('.fig3d'); if (!box) return;
-  import('./exfig.js').then(({ mountFigure }) => mountFigure(box, box.dataset.fig, GLOW[state.game?.accent] || GLOW.platin))
+  import('./exfig.js').then(({ mountFigure }) => mountFigure(box, box.dataset.fig, GLOW[state.game?.accent] || GLOW.saphir))
     .then(() => box.classList.add('ready'))
     .catch((err) => { console.warn(err); box.querySelector('.fig-load').textContent = '3D-Figur konnte nicht laden'; });
 }

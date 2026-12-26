@@ -4,7 +4,7 @@ import { state, save } from './store.js';
 import { MUSCLES } from './data.js';
 import { bodySVG, legsSVG } from './body.js';
 import { $, $$, html, raw, toast, fmt, todayKey, weekStart } from './util.js';
-import { game, fresh, weekQuests, rankOf, stepLabel, nextTarget, TIERS, ACCENTS, SECRET_LVL, XP, applyAccent, pending, markShown, syncSteps, titleFor, TITLE_LIST, dayFood, levelOf } from './game.js';
+import { game, fresh, weekQuests, rankOf, stepLabel, nextTarget, TIERS, ACCENTS, SECRET_LVL, XP, applyAccent, DEFAULT_ACCENT, pending, markShown, syncSteps, titleFor, TITLE_LIST, dayFood, levelOf } from './game.js';
 import { celebrate } from './fx.js';
 import { initLsd } from './theme.js';
 import { mod } from './privacy.js';
@@ -137,7 +137,7 @@ export function ranksView(G = game()) {
 export function rewardsPage(el, go) {
   const G = fresh();
   const C = 2 * Math.PI * 58;
-  const cur = state.game.accent || 'platin';
+  const cur = state.game.accent || DEFAULT_ACCENT;
   const nextTitle = TITLE_LIST.find(([l]) => l > G.L);
   const secretOpen = G.L >= SECRET_LVL || state.game.lsdFound;
   const achDone = G.ach.filter((a) => a.done).length;

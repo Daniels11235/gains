@@ -78,6 +78,7 @@ export const TITLE_LIST = TITLES;
 
 // ---------- Freischaltungen ----------
 export const ACCENTS = [
+  { id: 'saphir', n: 'Saphir', lvl: 1, sw: 'linear-gradient(135deg,#10286f,#4d7df0 45%,#17389a)' },
   { id: 'platin', n: 'Platin', lvl: 1, sw: 'linear-gradient(135deg,#8e8e94,#f4f4f6 45%,#a3a3a9)' },
   { id: 'gold', n: 'Gold', lvl: 3, sw: 'linear-gradient(135deg,#8a6a2a,#f6dc96 45%,#b88a3a)' },
   { id: 'kupfer', n: 'Kupfer', lvl: 6, sw: 'linear-gradient(135deg,#7a3f2a,#f0b493 45%,#a95f43)' },
@@ -314,10 +315,11 @@ export function weekQuests() {
 }
 
 // ---------- Akzentfarbe ----------
-export function applyAccent(id) {
+export const DEFAULT_ACCENT = 'saphir';
+export function applyAccent(id = DEFAULT_ACCENT) {
   const d = document.documentElement;
-  if (!id || id === 'platin') delete d.dataset.accent; else d.dataset.accent = id;
-  try { localStorage.setItem('gains-accent', id || 'platin'); } catch { /* egal */ }
+  if (id === 'platin') delete d.dataset.accent; else d.dataset.accent = id;
+  try { localStorage.setItem('gains-accent', id); } catch { /* egal */ }
 }
 export function initGame() {
   state.game ||= {};

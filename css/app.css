@@ -215,7 +215,7 @@ body.in-workout #tabs { transform: translate(-50%, 140%); }
 .hero::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--hero-edge); }
 .hero .k { color: var(--pewter); font-size: 15px; }
 .hero .t { font-family: var(--display); font-stretch: 125%; font-weight: 800; font-size: 34px; line-height: 1; margin: 8px 0 10px; letter-spacing: -.01em;
-  background: var(--metal); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  background: var(--metal-t, var(--metal)); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero .s { color: var(--pewter); font-size: 15px; margin-bottom: 18px; }
 .hero .list { color: var(--ash); font-size: 14px; margin: -8px 0 18px; line-height: 1.5; }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; background: var(--onyx); border-radius: 22px; padding: 14px 10px 12px; }
@@ -305,7 +305,7 @@ body.kp-open .rest { bottom: calc(var(--sab) + 330px); }
 
 /* Abschluss */
 .finish { text-align: center; padding: calc(var(--sat) + 30px) 20px 20px; }
-.finish .title { font-size: 40px; background: var(--metal); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 3s ease-out 1; }
+.finish .title { font-size: 40px; background: var(--metal-t, var(--metal)); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 3s ease-out 1; }
 .finish .sub { color: var(--pewter); margin-bottom: 26px; }
 .pr { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 18px; background: var(--onyx); margin-bottom: 8px; text-align: left; position: relative; overflow: hidden; }
 .pr::after, .pr-glow::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, var(--sheen) 50%, transparent 70%); background-size: 260% 100%; animation: sheen 2.4s ease-in-out 2; pointer-events: none; }
@@ -473,7 +473,7 @@ body.kp-open .rest { display: none; }
 .res-main { text-align: center; padding: 10px 0 18px; }
 .res-main span { display: block; color: var(--pewter); font-size: 15px; }
 .res-main b { display: block; font-size: 64px; font-weight: 750; font-stretch: 125%; line-height: 1.05; letter-spacing: -.02em;
-  background: var(--metal); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  background: var(--metal-t, var(--metal)); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
 .res-main em { font-style: normal; color: var(--pewter); font-size: 14px; }
 .macro-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .macro-row div { background: var(--onyx); border-radius: 18px; padding: 12px; text-align: center; }
@@ -501,7 +501,7 @@ body.onb-open { overflow: hidden; }
 .onb-p { color: var(--pewter); font-size: 16px; line-height: 1.45; margin: 0 0 22px; }
 .onb-hero { min-height: 62vh; display: flex; flex-direction: column; justify-content: flex-end; }
 .onb-logo { font-family: var(--display); font-stretch: 125%; font-weight: 800; font-size: 64px; letter-spacing: .04em; margin-bottom: 26px;
-  background: var(--metal); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  background: var(--metal-t, var(--metal)); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
 .onb-big { width: 100%; border: 0; border-bottom: 1.5px solid var(--iron); background: transparent; font-family: var(--display); font-stretch: 118%; font-size: 34px; font-weight: 650; padding: 12px 0; outline: none; color: var(--platinum); border-radius: 0; }
 .onb-big:focus { border-bottom-color: var(--platinum); }
 .onb-big::placeholder { color: var(--ash); }
@@ -616,7 +616,16 @@ html.lsd-out #view { animation: lsdOut .65s ease-in forwards; }
 /* =====================================================================
    Fortschritts-System: Level, Ränge, Quests, Ghost, Belohnungen
    ===================================================================== */
-/* Akzentfarben (freischaltbar). Platin ist der Standard und braucht nichts. */
+/* Akzentfarben (freischaltbar). Saphir ist der Standard, Platin die Grundfarbe ohne eigene Werte.
+   Saphir ist dunkel: Flächen nutzen --acc mit weißer Schrift, Text und Linien das hellere --acc-ink,
+   Schrift mit Metallverlauf das hellere --metal-t. */
+html[data-accent="saphir"] { --acc: linear-gradient(135deg, #2f5fd6, #17389a 55%, #2a56c6); --on-acc: #fff; --acc-glow: rgba(44, 92, 224, .42); --acc-ink: #86a8ff;
+  --metal: linear-gradient(115deg, #10286f 0%, #3566d8 30%, #16369a 48%, #3f70e0 64%, #122c78 100%); --metal-fg: #fff;
+  --metal-sh: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .55), 0 0 24px rgba(44, 92, 224, .28);
+  --metal-t: linear-gradient(115deg, #6f93f5 0%, #e6edff 30%, #86a8ff 48%, #ffffff 64%, #6f93f5 100%); }
+html[data-theme="dark"][data-accent="saphir"] { --logo: linear-gradient(105deg, #14265c 25%, #dfe8ff 47%, #6f93f5 53%, #14265c 75%); }
+html[data-theme="light"][data-accent="saphir"] { --acc-ink: #1f47b4; --metal-t: linear-gradient(115deg, #17368f 0%, #3a6ae0 30%, #1c409f 48%, #4877e6 64%, #17368f 100%);
+  --metal-sh: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 -1px 0 rgba(0, 0, 0, .3), 0 10px 22px rgba(23, 56, 154, .25); }
 html[data-accent="gold"] { --acc: linear-gradient(135deg, #f7dc92, #d9a640 55%, #f3d27a); --on-acc: #1b1305; --acc-glow: rgba(226, 176, 74, .38); --acc-ink: #e9bd5c;
   --metal: linear-gradient(115deg, #8a6a2a 0%, #f6dc96 30%, #b88a3a 48%, #fff1c4 64%, #8f6b2c 100%); --metal-fg: #1b1305; }
 html[data-accent="kupfer"] { --acc: linear-gradient(135deg, #f6c3a6, #c9785a 55%, #eeb194); --on-acc: #220d05; --acc-glow: rgba(214, 128, 96, .38); --acc-ink: #e79c7c;
@@ -722,7 +731,7 @@ html[data-accent="prisma"] :is(.btn.primary, .btn.metal, #tabs .pill, .addbtn, .
 /* ---------- Abschluss ---------- */
 .fin-xp { position: relative; margin: 4px 0 18px; }
 .fin-xp .big { font-family: var(--display); font-stretch: 125%; font-weight: 800; font-size: 56px; line-height: 1; letter-spacing: -.01em; white-space: nowrap;
-  background: var(--metal); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  background: var(--metal-t, var(--metal)); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
 .fin-xp .lvl { display: flex; align-items: center; gap: 10px; margin: 16px 0 0; text-align: left; }
 .fin-xp .lvl .xpbar { flex: 1; margin: 0; height: 8px; position: relative; }
 .fin-xp .lvl .xpbar i.gain { position: absolute; left: 0; top: 0; background: var(--platinum); opacity: .35; box-shadow: none; }
@@ -761,7 +770,7 @@ html[data-accent="prisma"] :is(.btn.primary, .btn.metal, #tabs .pill, .addbtn, .
 @keyframes stageIn { from { opacity: 0; transform: scale(.4) translateY(20px); } }
 .celeb .k { font-size: 14px; color: #8b8b91; margin: 22px 0 6px; letter-spacing: .02em; }
 .celeb .h { font-family: var(--display); font-stretch: 125%; font-weight: 800; font-size: 40px; line-height: 1.05; margin: 0 0 8px; position: relative;
-  background: var(--metal); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 2.6s ease-out .5s 1; }
+  background: var(--metal-t, var(--metal)); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 2.6s ease-out .5s 1; }
 [data-theme="light"] .celeb .h { background: linear-gradient(115deg, #7c7c82 0%, #f4f4f6 30%, #9d9ea3 48%, #ffffff 64%, #85858b 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; }
 .celeb .p { color: #a8a8ae; font-size: 15.5px; line-height: 1.45; max-width: 320px; margin: 0 auto; position: relative; }
 .celeb .p b { color: #fff; font-weight: 650; }

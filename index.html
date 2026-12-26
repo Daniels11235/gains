@@ -13,7 +13,7 @@
   d.dataset.theme = light ? 'light' : 'dark';
   try { if (localStorage.getItem('gains-lsd')) d.classList.add('lsd'); } catch (e) {}
   try { if (localStorage.getItem('gains-lock')) d.classList.add('locked'); } catch (e) {}
-  try { var ac = localStorage.getItem('gains-accent'); if (ac && ac !== 'platin') d.dataset.accent = ac; } catch (e) {}
+  try { var ac = localStorage.getItem('gains-accent') || 'saphir'; if (ac !== 'platin') d.dataset.accent = ac; } catch (e) { d.dataset.accent = 'saphir'; }
   if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) d.classList.add('standalone');
   document.querySelector('meta[name="theme-color"]').setAttribute('content', light ? '#f1f1f3' : '#000000');
 })();
