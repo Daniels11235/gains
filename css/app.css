@@ -107,6 +107,8 @@ html[data-tone="navy"][data-theme="light"] {
 :is(.vault, .body-card, .onb-preview) { color: var(--platinum); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; min-height: 100%; background: var(--black); color: var(--platinum); }
+/* Vom Home-Bildschirm gestartet zieht iOS auf kurzen Seiten die Statusleiste von der Höhe ab, dann sitzt die untere Leiste zu hoch */
+html.standalone { min-height: 100lvh; }
 body { font: 16px/1.45 var(--text); -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* Wie eine App, nicht wie eine Webseite: Text lässt sich nur in Feldern markieren */

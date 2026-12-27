@@ -5,5 +5,5 @@
 <script>
 // Nur lokal: überschreibt die Daten dieser Vorschau mit Testdaten und öffnet die App
 const w = document.querySelector('iframe').contentWindow, to = '../../index.html' + (location.hash || '#/today');
-const t = setInterval(() => { if (!w.FORM || !w.document.querySelector('#view').children.length) return; clearInterval(t); w.done = () => location.replace(to); w.eval("import('/tests/ui/seed.js').then((m) => m.seed()).then(() => done()).catch((e) => { parent.document.body.append(' Fehler: ' + e.message); })"); }, 200);
+const t = setInterval(() => { if (!w.ZENIT || !w.document.querySelector('#view').children.length) return; clearInterval(t); w.done = () => location.replace(to); w.eval("import('/tests/ui/seed.js').then((m) => m.seed()).then(() => done()).catch((e) => { parent.document.body.append(' Fehler: ' + e.message); })"); }, 200);
 </script></body></html>

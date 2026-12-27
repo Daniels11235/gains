@@ -7,7 +7,7 @@ import WidgetKit
 @MainActor
 final class WebModel: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     static let shared = WebModel()
-    static let origin = "form://app/"
+    static let origin = "zenit://app/"
     static let ground = UIColor(named: "LaunchBackground") ?? .black
     let view: WKWebView
     private var ready = false
@@ -16,11 +16,11 @@ final class WebModel: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDel
 
     override private init() {
         let c = WKWebViewConfiguration()
-        c.setURLSchemeHandler(BundleFiles(), forURLScheme: "form")
+        c.setURLSchemeHandler(BundleFiles(), forURLScheme: "zenit")
         c.allowsInlineMediaPlayback = true; c.mediaTypesRequiringUserActionForPlayback = []
         view = WKWebView(frame: .zero, configuration: c)
         super.init()
-        c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "form")
+        c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "zenit")
         view.navigationDelegate = self; view.uiDelegate = self
         view.isOpaque = false; view.backgroundColor = WebModel.ground; view.scrollView.backgroundColor = WebModel.ground
         view.scrollView.contentInsetAdjustmentBehavior = .never
@@ -34,7 +34,7 @@ final class WebModel: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDel
 
     // ---------- Web → iOS ----------
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) async -> (Any?, String?) {
-        guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.protocol == "form", let b = m.body as? [String: Any], let type = b["type"] as? String else { return (nil, "abgelehnt") }
+        guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.protocol == "zenit", let b = m.body as? [String: Any], let type = b["type"] as? String else { return (nil, "abgelehnt") }
         let json = (b["data"] as? String)?.data(using: .utf8)
         switch type {
         case "ready":
@@ -89,9 +89,9 @@ final class WebModel: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDel
     private func answer(_ id: Int, _ system: String, _ prompt: String) {
         Task { @MainActor in
             do {
-                let full = try await OnDeviceAI.ask(system, prompt) { self.run("FORM_NATIVE.ai(\(id), \(self.quote($0)), false)") }
-                run("FORM_NATIVE.ai(\(id), \(quote(full)), true)")
-            } catch { run("FORM_NATIVE.ai(\(id), '', true, \(quote(OnDeviceAI.message(error))))") }
+                let full = try await OnDeviceAI.ask(system, prompt) { self.run("ZENIT_NATIVE.ai(\(id), \(self.quote($0)), false)") }
+                run("ZENIT_NATIVE.ai(\(id), \(quote(full)), true)")
+            } catch { run("ZENIT_NATIVE.ai(\(id), '', true, \(quote(OnDeviceAI.message(error))))") }
         }
     }
     private func askNotifications() async {
@@ -127,14 +127,14 @@ final class WebModel: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDel
     func resume() {
         if ready { pushGuide() }
         guard ready, let p = takePending(), let d = try? JSONSerialization.data(withJSONObject: p), let s = String(data: d, encoding: .utf8) else { return }
-        run("FORM_NATIVE.resume(\(s))")
+        run("ZENIT_NATIVE.resume(\(s))")
     }
     // Pause oder Überspringen von außen an die Web-App melden
     private func pushGuide() {
         guard let g = GuideCenter.shared.guide else { return }
-        run("FORM_NATIVE.resume({guide:{id:\(quote(g.id)),start:\(g.start),paused:\(g.paused.map { "\($0)" } ?? "null")}})")
+        run("ZENIT_NATIVE.resume({guide:{id:\(quote(g.id)),start:\(g.start),paused:\(g.paused.map { "\($0)" } ?? "null")}})")
     }
-    func route(_ to: String) { run("FORM_NATIVE.open(\(quote(to)))") }
+    func route(_ to: String) { run("ZENIT_NATIVE.open(\(quote(to)))") }
     func open(_ url: URL) {
         #if DEBUG
         if url.absoluteString == "\(Shared.scheme)://testdaten" { Task { await HealthCenter.shared.fillForTest() }; return }
@@ -143,13 +143,13 @@ final class WebModel: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDel
         guard url.isFileURL else { return }
         let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
         guard let d = try? Data(contentsOf: url) else { return }
-        run("FORM_NATIVE.file(\(quote(url.lastPathComponent)), \"\(d.base64EncodedString())\")")
+        run("ZENIT_NATIVE.file(\(quote(url.lastPathComponent)), \"\(d.base64EncodedString())\")")
     }
 
     // ---------- Navigation: nur die eigene App im Fenster, alles andere in Safari ----------
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let u = a.request.url else { return .cancel }
-        if u.scheme == "form" || u.scheme == "about" || u.scheme == "blob" { return .allow }
+        if u.scheme == "zenit" || u.scheme == "about" || u.scheme == "blob" { return .allow }
         if u.scheme == "https" { await UIApplication.shared.open(u) }
         return .cancel
     }
@@ -160,7 +160,7 @@ final class WebModel: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDel
     // iOS beendet Web-Prozesse im Hintergrund manchmal: dann frisch laden statt weißer Seite
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { ready = false; w.load(URLRequest(url: URL(string: Self.origin + "index.html")!)) }
     // Kamera für den Barcode-Scanner. iOS fragt einmal selbst nach, danach nicht bei jedem Öffnen noch einmal
-    func webView(_ w: WKWebView, decideMediaCapturePermissionsFor o: WKSecurityOrigin, initiatedBy f: WKFrameInfo, type: WKMediaCaptureType) async -> WKPermissionDecision { o.protocol == "form" && type == .camera ? .grant : .deny }
+    func webView(_ w: WKWebView, decideMediaCapturePermissionsFor o: WKSecurityOrigin, initiatedBy f: WKFrameInfo, type: WKMediaCaptureType) async -> WKPermissionDecision { o.protocol == "zenit" && type == .camera ? .grant : .deny }
 }
 
 struct WebScreen: UIViewRepresentable {
@@ -169,7 +169,7 @@ struct WebScreen: UIViewRepresentable {
     func updateUIView(_ v: WKWebView, context: Context) {}
 }
 
-// Liefert die Web-Dateien aus dem App-Paket. Eigene Adresse „form://app“, damit Module und Datenbank funktionieren.
+// Liefert die Web-Dateien aus dem App-Paket. Eigene Adresse „zenit://app“, damit Module und Datenbank funktionieren.
 final class BundleFiles: NSObject, WKURLSchemeHandler {
     private let root = Bundle.main.bundleURL.appendingPathComponent("web", isDirectory: true).standardizedFileURL
     private let types = ["html": "text/html", "js": "text/javascript", "css": "text/css", "json": "application/json", "webmanifest": "application/manifest+json", "png": "image/png", "jpg": "image/jpeg", "woff2": "font/woff2", "glb": "model/gltf-binary", "svg": "image/svg+xml"]

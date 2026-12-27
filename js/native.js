@@ -4,7 +4,7 @@
 import { state, save } from './store.js';
 import { debounce } from './util.js';
 
-const port = () => (typeof window !== 'undefined' && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.form) || null;
+const port = () => (typeof window !== 'undefined' && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zenit) || null;
 export const isNative = () => !!port();
 export const call = (type, data = {}) => { const p = port(); return p ? Promise.resolve(p.postMessage({ type, ...data })).catch(() => null) : Promise.resolve(null); };
 export const haptic = (kind = 'light') => { if (isNative()) call('haptic', { kind }); };
@@ -29,7 +29,7 @@ export const syncNative = sync;
 //        rest(r) → geänderte Pause · file(File) → geöffnete Datei · open(ziel) → Schnellaktion
 export async function initNative(h) {
   hooks = h; if (!isNative()) return;
-  window.FORM_NATIVE = {
+  window.ZENIT_NATIVE = {
     resume(p) { try { if (p.sets && p.sets.length) hooks.sets(p.sets); if ('rest' in p) hooks.rest(p.rest); if (p.guide && hooks.guide) hooks.guide(p.guide); if (p.sets && p.sets.length || 'rest' in p) save(true); } finally { last.live = null; sync(); } return true; },
     file(name, data) { hooks.file(new File([unb64(data)], name)); return true; },
     open(to) { hooks.open(to); return true; },
@@ -37,7 +37,7 @@ export async function initNative(h) {
     health(d) { return hooks.health ? hooks.health(d) : null; },
   };
   document.documentElement.classList.add('native');
-  const r = await call('ready'); if (r) window.FORM_NATIVE.resume(r);
+  const r = await call('ready'); if (r) window.ZENIT_NATIVE.resume(r);
   sync(); setInterval(sync, 60000);
 }
 export const nativeOn = () => isNative() && !!state;

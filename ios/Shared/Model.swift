@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 
 enum Shared {
-    static let group = "group.io.github.daniels11235.form"
-    static let scheme = "formapp"
+    static let group = "group.io.github.daniels11235.zenit"
+    static let scheme = "zenitapp"
     /// Sprache der App. Vor dem ersten Start zählt die des iPhones.
     static var english: Bool { (defaults.string(forKey: "lang") ?? (Locale.preferredLanguages.first?.hasPrefix("de") == false ? "en" : "de")) == "en" }
     static var defaults: UserDefaults { UserDefaults(suiteName: group) ?? .standard }

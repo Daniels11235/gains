@@ -3,7 +3,7 @@ import AppIntents
 import UserNotifications
 
 @main
-struct FormApp: App {
+struct ZenitApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var phase
 

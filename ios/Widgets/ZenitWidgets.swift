@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct FormWidgets: WidgetBundle {
+struct ZenitWidgets: WidgetBundle {
     var body: some Widget {
         WorkoutLive()
         GuideLive()

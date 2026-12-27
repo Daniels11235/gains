@@ -17,7 +17,7 @@
   try { if (localStorage.getItem('gains-lock')) d.classList.add('locked'); } catch (e) {}
   try { var ac = localStorage.getItem('gains-accent') || tones[tone][1]; if (ac !== 'platin') d.dataset.accent = ac; } catch (e) { d.dataset.accent = 'klar'; }
   if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) d.classList.add('standalone');
-  if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.form) { d.classList.add('native'); d.classList.remove('standalone'); }
+  if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.zenit) { d.classList.add('native'); d.classList.remove('standalone'); }
   document.querySelector('meta[name="theme-color"]').setAttribute('content', light ? '#ffffff' : tones[tone][0]);
 })();
 </script>

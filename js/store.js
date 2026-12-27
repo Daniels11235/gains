@@ -176,7 +176,7 @@ export async function buildBackup(wrap = null) {
   let data = JSON.stringify({ app: 'Zenit', format: 1, exported: now.toISOString(), state, photos, tracks });
   if (wrap) data = await wrap(data);
   const z = (x) => String(x).padStart(2, '0');
-  const name = `form-backup-${todayKey(now)}-${z(now.getHours())}${z(now.getMinutes())}${wrap ? '-verschluesselt' : ''}.json`;
+  const name = `zenit-backup-${todayKey(now)}-${z(now.getHours())}${z(now.getMinutes())}${wrap ? '-verschluesselt' : ''}.json`;
   return new File([data], name, { type: 'application/json' });
 }
 // Teilen-Menü öffnen. Muss direkt aus einem Fingertipp heraus aufgerufen werden, sonst blockt iOS.

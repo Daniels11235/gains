@@ -1,5 +1,5 @@
 // Service Worker: App offline verfügbar machen
-const VERSION = 'gains-v2';
+const VERSION = 'zenit-v3';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/util.js', 'js/store.js', 'js/data.js', 'js/strength.js', 'js/body.js',
@@ -15,7 +15,7 @@ self.addEventListener('install', (e) => {
 });
 // Nur eigene Caches aufräumen: auf github.io teilen sich alle Seiten eines Kontos denselben Speicher
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('gains-') && k !== VERSION && k !== 'gains-img').map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => /^(zenit|gains)-/.test(k) && k !== VERSION && k !== 'zenit-img').map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
@@ -23,13 +23,13 @@ self.addEventListener('fetch', (e) => {
   // Lebensmittel-API & Produktbilder: immer Netzwerk
   if (url.origin !== location.origin) {
     if (url.hostname === 'images.openfoodfacts.org') {
-      e.respondWith(caches.open('gains-img').then(async (c) => (await c.match(e.request)) || fetch(e.request).then((r) => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; })));
+      e.respondWith(caches.open('zenit-img').then(async (c) => (await c.match(e.request)) || fetch(e.request).then((r) => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; })));
     }
     return;
   }
   // Übungsbilder: Cache zuerst (einmal geladen = offline da)
   if (url.pathname.includes('/img/ex/')) {
-    e.respondWith(caches.open('gains-img').then(async (c) => {
+    e.respondWith(caches.open('zenit-img').then(async (c) => {
       const hit = await c.match(e.request);
       if (hit) return hit;
       const r = await fetch(e.request);

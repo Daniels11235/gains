@@ -17,6 +17,6 @@ for d in L:
 TEAM=${TEAM:-$(defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2>/dev/null | sed -n 's/.*teamID = "\{0,1\}\([A-Z0-9]\{10\}\)"\{0,1\};.*/\1/p' | head -1)}
 [ -n "$TEAM" ] || { echo "Keine Apple-ID in Xcode gefunden. Xcode, Einstellungen, Accounts, Plus, Apple-ID."; exit 1; }
 echo "Baue für dein iPhone …"; LOG=build/install.log; mkdir -p build
-if ! xcodebuild -project FORM.xcodeproj -scheme FORM -configuration Release -destination "id=$DEV" -derivedDataPath build -allowProvisioningUpdates DEVELOPMENT_TEAM="$TEAM" build > "$LOG" 2>&1; then grep -E 'error:' "$LOG" | sort -u | head -12; echo "Der Bau hat nicht geklappt. Alles steht in ios/$LOG"; exit 1; fi
-echo "Installiere …"; xcrun devicectl device install app --device "$DEV" build/Build/Products/Release-iphoneos/FORM.app >> "$LOG" 2>&1 || { tail -5 "$LOG"; exit 1; }
+if ! xcodebuild -project Zenit.xcodeproj -scheme Zenit -configuration Release -destination "id=$DEV" -derivedDataPath build -allowProvisioningUpdates DEVELOPMENT_TEAM="$TEAM" build > "$LOG" 2>&1; then grep -E 'error:' "$LOG" | sort -u | head -12; echo "Der Bau hat nicht geklappt. Alles steht in ios/$LOG"; exit 1; fi
+echo "Installiere …"; xcrun devicectl device install app --device "$DEV" build/Build/Products/Release-iphoneos/Zenit.app >> "$LOG" 2>&1 || { tail -5 "$LOG"; exit 1; }
 echo "Fertig. Beim ersten Mal auf dem iPhone: Einstellungen, Allgemein, VPN und Geräteverwaltung, deiner Apple-ID vertrauen. Danach die App öffnen."

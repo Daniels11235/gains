@@ -5,7 +5,7 @@ import { loadExercises } from './data.js';
 import { $, $$, html, raw, toast, sheet, confirmSheet, num, fmt, fmtDur, lineChart, keyToDate, unlockAudio, focusSoon } from './util.js';
 import * as train from './train.js';
 import { notifyOn, notifyCfg, ensureTopic, testNotify } from './notify.js';
-const APP_BUILD = 2;
+const APP_BUILD = 3;
 import * as exlib from './exlib.js';
 import * as progress from './progress.js';
 import * as food from './food.js';
@@ -376,5 +376,5 @@ async function start() {
     }).catch(() => {});
   }
 }
-window.FORM = { state, save };
+window.ZENIT = { state, save };
 start();

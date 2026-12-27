@@ -19,7 +19,7 @@ Die iOS-App im Ordner `ios/` zeigt dieselbe Oberfläche und ergänzt, was nur ei
 3. `ios/install.sh` ausführen: baut und installiert die App
 4. Einmalig auf dem iPhone unter *Einstellungen → Allgemein → VPN & Geräteverwaltung* der eigenen Apple-ID vertrauen
 
-Mit kostenloser Apple-ID läuft die App 7 Tage, dann `ios/install.sh` erneut ausführen. Die Daten bleiben erhalten. Meldet Xcode eine vergebene Kennung, `BUNDLE_BASE` im Projekt sowie die App-Gruppe in `ios/Config/*.entitlements` und `ios/Shared/Model.swift` anpassen. Das Projekt heißt aus technischen Gründen weiter `FORM.xcodeproj`.
+Mit kostenloser Apple-ID läuft die App 7 Tage, dann `ios/install.sh` erneut ausführen. Die Daten bleiben erhalten. Meldet Xcode eine vergebene Kennung, `BUNDLE_BASE` im Projekt sowie die App-Gruppe in `ios/Config/*.entitlements` und `ios/Shared/Model.swift` anpassen.
 
 Für den Simulator genügt `ios/build.sh`. Die Web-Dateien wandern beim Bauen von selbst ins App-Paket.
 
@@ -84,7 +84,7 @@ Reines HTML, CSS und JavaScript ohne Framework und ohne Build-Schritt.
 | `js/native.js`, `ios/` | Brücke zur iOS-App und die App selbst |
 | `sw.js` | Offline-Cache |
 
-Die App hieß früher GAINS. Speichernamen und die Adresse `/gains/` sind geblieben, damit Daten und alte Backups weiter funktionieren.
+Die internen Speichernamen beginnen aus der Anfangszeit noch mit `gains-`. Sie sind unsichtbar und bleiben so, damit vorhandene Daten erhalten bleiben.
 
 ## Lokal starten
 ```bash
