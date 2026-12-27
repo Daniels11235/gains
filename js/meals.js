@@ -117,7 +117,7 @@ export function recipeSheet(m, day, after) {
   </div>`);
   $$('#r-meal button', s).forEach((b) => b.onclick = () => { meal = b.dataset.v; $$('#r-meal button', s).forEach((x) => x.classList.toggle('on', x === b)); });
   $('#r-add', s).onclick = () => {
-    (state.food.log[day] ||= []).push({ id: uid('e'), meal, quick: true, g: 1, name: m.n, brand: 'GAINS-Idee', per100: { kcal: m.kcal, p: m.p, c: m.c, f: m.f } });
+    (state.food.log[day] ||= []).push({ id: uid('e'), meal, quick: true, g: 1, name: m.n, brand: 'Zenit-Idee', per100: { kcal: m.kcal, p: m.p, c: m.c, f: m.f } });
     save(); s.close(); toast(`${m.n} eingetragen`); after && after();
   };
 }

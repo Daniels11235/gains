@@ -1,6 +1,8 @@
 // Datenhaltung: ganzer App-Zustand als ein Objekt in IndexedDB (Fallback localStorage)
 import { todayKey } from './util.js';
+import { shareNative } from './native.js';
 
+// Die App hieß früher GAINS. Speichernamen bleiben, damit vorhandene Daten und alte Backups weiter funktionieren.
 const DB_NAME = 'gains-db', STORE = 'kv', KEY = 'state', PHOTOS = 'photos';
 const LS_KEY = 'gains-state';
 
@@ -29,13 +31,20 @@ function defaults() {
     food: { log: {}, recent: [], own: [], fav: [], meals: [], dayType: {}, goalLog: [], checkedAt: null },
     profile: { height: null, age: null, gear: null, fav: [] }, // gear null = alle Geräte
     photos: [],
+    activities: [], // Läufe und andere Ausdauer-Einheiten, die Kurven dazu liegen im Fotospeicher unter trk-<id>
+    run: { goal: null, plan: null, hrMax: null, hrRest: null }, // Laufziel, Laufplan, eigene Pulswerte
+    week: { gym: null, run: null, long: null }, // feste Wochentage, 0 = Montag, null = noch nicht gewählt
+    day: {}, // Tages-Check: { sleep, rhr, energy, sore, sick, hab }, aus Apple Health dazu { steps, act, hrv, vo2, ox, br, sl, au }
+    health: { on: false, at: null, gone: [] }, // Abgleich mit Apple Health, gone: gelöschte Einheiten kommen nicht wieder
+    habits: [],
+    pauses: [], // Krank, verletzt, Urlaub: { id, from, to, why }
     game: {},
     backup: { last: null, every: 7, snooze: 0, enc: true }, // Erinnerung ans Sichern
     appv: APPV,
   };
 }
 // Datenstand der App. Steigt er, wird vorher automatisch ein Schnappschuss der alten Daten abgelegt.
-export const APPV = 13;
+export const APPV = 14;
 
 let db;
 function openDB() {
@@ -110,8 +119,11 @@ function migrate(s) {
   s.food = { ...d.food, ...s.food };
   s.profile = { ...d.profile, ...s.profile };
   s.backup = { ...d.backup, ...s.backup };
+  s.run = { ...d.run, ...s.run };
+  s.week = { ...d.week, ...s.week };
+  s.health = { ...d.health, ...s.health };
   s.game = s.game || {};
-  delete s.friends; // Duelle gibt es in GAINS nicht
+  delete s.friends; // Duelle gibt es in Zenit nicht
   // v12: 8er-Regel für alle Übungen (2 Arbeitssätze à 8 Wdh. → Gewicht hoch) und erster Satz = Aufwärmsatz
   if ((s.appv || 10) < 12) {
     for (const id of Object.keys(s.exSettings || {})) s.exSettings[id] = { ...s.exSettings[id], rmin: 6, rmax: 8 };
@@ -127,12 +139,16 @@ function migrate(s) {
     s.settings = { ...(s.settings || {}), restSec: 150 };
     for (const id of Object.keys(s.exSettings || {})) s.exSettings[id] = { ...s.exSettings[id], rest: 150 };
   }
+  // v14: Laufen, Tages-Check und Gewohnheiten kommen dazu (nur neue Felder). Geplante Trainingstage wandern in den Wochenplan.
+  if ((s.appv || 10) < 14 && !s.week.gym && ((s.settings.foodSplit || {}).wd || []).length) s.week.gym = [...s.settings.foodSplit.wd].sort();
   return s;
 }
 
 let saveTimer;
+const watchers = new Set();
+export const onSave = (fn) => watchers.add(fn);
 export function save(now = false) {
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer); watchers.forEach((f) => f());
   const run = async () => {
     const snap = JSON.parse(JSON.stringify(state));
     try {
@@ -154,16 +170,19 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 export async function buildBackup(wrap = null) {
   const photos = {};
   for (const p of state.photos || []) { const d = await getPhoto(p.id); if (d) photos[p.id] = d; }
+  const tracks = {};
+  for (const a of state.activities || []) if (a.trk) { const d = await getTrack(a.id); if (d) tracks[a.id] = d; }
   const now = new Date();
-  let data = JSON.stringify({ app: 'GAINS', format: 1, exported: now.toISOString(), state, photos });
+  let data = JSON.stringify({ app: 'Zenit', format: 1, exported: now.toISOString(), state, photos, tracks });
   if (wrap) data = await wrap(data);
   const z = (x) => String(x).padStart(2, '0');
-  const name = `gains-backup-${todayKey(now)}-${z(now.getHours())}${z(now.getMinutes())}${wrap ? '-verschluesselt' : ''}.json`;
+  const name = `form-backup-${todayKey(now)}-${z(now.getHours())}${z(now.getMinutes())}${wrap ? '-verschluesselt' : ''}.json`;
   return new File([data], name, { type: 'application/json' });
 }
 // Teilen-Menü öffnen. Muss direkt aus einem Fingertipp heraus aufgerufen werden, sonst blockt iOS.
 // Nur die Datei übergeben: mit Titel oder Text legt iOS sonst eine zweite Textdatei dazu.
 export async function shareBackup(file) {
+  const n = await shareNative(file); if (n) return n;
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'abort'; }
   }
@@ -186,13 +205,13 @@ export async function readBackup(file, unwrap = null) {
   }
   const s = obj && (obj.state || obj);
   const list = (x) => Array.isArray(x) && x.every((e) => e && Array.isArray(e.items));
-  if (!s || !list(s.workouts) || !list(s.plans)) throw new Error('Keine gültige GAINS-Backup-Datei');
-  if ((s.appv || 0) > APPV) throw new Error('Das Backup stammt aus einer neueren Version. Aktualisiere zuerst GAINS.');
+  if (!s || !list(s.workouts) || !list(s.plans)) throw new Error('Keine gültige Zenit-Backup-Datei');
+  if ((s.appv || 0) > APPV) throw new Error('Das Backup stammt aus einer neueren Version. Aktualisiere zuerst Zenit.');
   const exported = obj.exported ? Date.parse(obj.exported) || null : null;
   const log = (s.food || {}).log || {};
   return {
-    state: s, photos: obj.photos || {},
-    info: { exported, workouts: s.workouts.filter((w) => !w.baseline).length, plans: s.plans.length, foodDays: Object.keys(log).filter((k) => (log[k] || []).length).length, photos: Object.keys(obj.photos || {}).length },
+    state: s, photos: obj.photos || {}, tracks: obj.tracks || {},
+    info: { exported, workouts: s.workouts.filter((w) => !w.baseline).length, plans: s.plans.length, runs: (s.activities || []).length, foodDays: Object.keys(log).filter((k) => (log[k] || []).length).length, photos: Object.keys(obj.photos || {}).length },
   };
 }
 // Geprüftes Backup einspielen. Reihenfolge: erst alles vorbereiten und den jetzigen Stand sichern, dann tauschen.
@@ -202,6 +221,7 @@ export async function applyBackup(bk) {
   next.backup = { ...next.backup, last: bk.info.exported || (next.backup || {}).last || null, snooze: 0 };
   await snapshotNow('import');
   for (const [id, d] of Object.entries(bk.photos)) await putPhoto(id, d);
+  for (const [id, d] of Object.entries(bk.tracks || {})) await putTrack(id, d);
   for (const k of Object.keys(state)) delete state[k];
   Object.assign(state, next);
   await save(true);
@@ -270,3 +290,8 @@ function photoTx(mode, fn) {
 export const putPhoto = (id, dataUrl) => photoTx('readwrite', (st) => st.put(dataUrl, id));
 export const getPhoto = (id) => photoTx('readonly', (st) => st.get(id)).catch(() => null);
 export const delPhoto = (id) => photoTx('readwrite', (st) => st.delete(id));
+
+// ---------- Kurven der Läufe (Strecke, Puls, Höhe): gleicher Speicher wie die Fotos ----------
+export const putTrack = (id, d) => photoTx('readwrite', (st) => st.put(d, 'trk-' + id)).catch(() => null);
+export const getTrack = (id) => photoTx('readonly', (st) => st.get('trk-' + id)).catch(() => null);
+export const delTrack = (id) => photoTx('readwrite', (st) => st.delete('trk-' + id)).catch(() => null);

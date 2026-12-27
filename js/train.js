@@ -1,4 +1,5 @@
 // Training: Startseite, Pläne, Live-Training mit Ziffernfeld, Abschluss, Verlauf
+import { LOC, SEP } from './i18n.js';
 import { state, save, currentBW } from './store.js';
 import { getEx, shortName, exCfg, sessionsFor, perHand, e1rm, lastInfo } from './data.js';
 import { suggestion, prsIn } from './strength.js';
@@ -6,13 +7,17 @@ import { $, $$, html, raw, toast, sheet, confirmSheet, num, fmt, fmtDate, fmtDur
 import { thumb, pickExercises, editCfg } from './exlib.js';
 import { go, CHEV, countUp } from './app.js';
 import { springPop, bump, celebrate } from './fx.js';
-import { playerCard, bindPlayer, questsCard, floatXP, ICO } from './rewards.js';
+import { floatXP, ICO } from './rewards.js';
 import { newPlanSheet } from './templates.js';
 import { mod } from './privacy.js';
-import { backupCard, bindBackupCard } from './backup.js';
+import { pg, rw, IC, spark } from './ui.js';
+import { mountHero } from './hero.js';
+import { strengthSeries, slice } from './trend.js';
 import { game, preview, beatsGhost, XP, dayFood, weekQuests } from './game.js';
 import { bodySVG, legsSVG } from './body.js';
 import { scheduleRest, cancelRest } from './notify.js';
+import { haptic, isNative } from './native.js';
+import { planCheck } from './plancheck.js';
 import { bestE1rm, setLoad, bwFactor } from './data.js';
 
 const I = {
@@ -28,72 +33,43 @@ const I = {
 };
 const DAY = 864e5;
 const todayKeyOf = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const fmtW = (v) => (v == null ? '–' : String(Math.round(v * 100) / 100).replace('.', ','));
+const fmtW = (v) => (v == null ? '–' : String(Math.round(v * 100) / 100).replace('.', SEP()));
 
 // ================= Startseite =================
 const real = () => state.workouts.filter((w) => !w.baseline);
 
+// Nächster Plan: der, der am längsten her ist
+const lastOf = (p) => { const w = [...real()].reverse().find((x) => x.planId === p.id); return w ? w.start : 0; };
+export const nextPlan = () => (state.plans.length ? [...state.plans].sort((a, b) => lastOf(a) - lastOf(b))[0] : null);
+const pct = (y) => `${y > 0.05 ? '+' : y < -0.05 ? '−' : ''}${fmt(Math.abs(y), 1)} %`;
+export const strengthHero = (box) => mountHero(box, { id: 'kraft', label: 'Kraft seit dem Start', pts: strengthSeries(), num: pct, delta: (a, b) => (Math.abs(b - a) < 0.05 ? { t: 'Unverändert' } : { t: `${fmt(Math.abs(b - a), 1)} Punkte`, up: b > a }), zero: '0 %',
+    info: ['Zeigt, wie sich dein geschätztes Maximum über alle Übungen entwickelt hat, seit du mit der App trainierst.', 'Jede Übung zählt gleich viel. Eine neue Übung verändert den Wert erst ab dem zweiten Mal, du kannst also jederzeit etwas ausprobieren.'],
+    empty: 'Ab dem zweiten Training siehst du hier, wie viel stärker du geworden bist.' });
 export function home(el) {
-  const now = Date.now();
-  const W = real();
-  const ws = weekStart(now);
-  const thisWeek = W.filter((w) => w.start >= ws);
-  const setsWeek = thisWeek.reduce((a, w) => a + w.items.reduce((b, it) => b + it.sets.filter((s) => s.done && !s.warm).length, 0), 0);
-  const todayIdx = (new Date(now).getDay() + 6) % 7;
-  const days = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d, i) => {
-    const a = ws + i * DAY;
-    return { d, done: W.some((w) => w.start >= a && w.start < a + DAY), today: i === todayIdx };
-  });
-  // Nächster Plan: der, der am längsten her ist
-  const lastOf = (p) => { const w = [...W].reverse().find((x) => x.planId === p.id); return w ? w.start : 0; };
-  const next = state.plans.length ? [...state.plans].sort((a, b) => lastOf(a) - lastOf(b))[0] : null;
-  const dateStr = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  const nm = (state.settings.name || '').trim();
-
-  el.innerHTML = html`
-    <h1>Training</h1>
-    <p class="page-sub">${nm ? `Hey ${nm}. ` : ''}${dateStr}</p>
-    ${backupCard()}
-    ${mod('game') ? playerCard(game()) : ''}
-    ${next ? html`<div class="hero beam">
-      <div class="k">${W.length ? 'Als Nächstes dran' : 'Bereit für dein erstes Training'}</div>
-      <div class="t">${next.name}</div>
-      <div class="s">${next.items.length} Übungen, ${next.items.reduce((a, it) => a + it.sets, 0)} Sätze, etwa ${Math.max(20, Math.round(next.items.reduce((a, it) => a + it.sets, 0) * 2.3 / 5) * 5)} Minuten</div>
-      <div class="list">${next.items.slice(0, 4).map((it) => shortName(it.exId)).join(', ')}${next.items.length > 4 ? ' und mehr' : ''}</div>
-      ${questHint(next)}
-      <button class="btn primary metal shimmer block" data-start="${next.id}">${raw(I.play)} Training starten</button>
-    </div>` : html`<div class="hero"><div class="t">Leg los</div><div class="s">Erstell deinen ersten Plan, dann geht's los.</div><button class="btn primary block" id="new-plan2">Plan erstellen</button></div>`}
-
-    ${mod('game') ? questsCard() : ''}
-    <h2>Diese Woche <span class="act">Ziel: ${game().target} Trainings</span></h2>
-    <div class="week">${days.map((d) => html`<div class="${d.done ? 'done' : ''} ${d.today ? 'today' : ''}">${d.d}<i></i></div>`)}</div>
-    <div class="inline-stats">
-      <div><b data-count="${thisWeek.length}">${thisWeek.length}</b><span>Trainings</span></div>
-      <div><b data-count="${setsWeek}">${setsWeek}</b><span>Arbeitssätze</span></div>
-      <div><b data-count="${game().streak}">${game().streak}</b><span>Wochen im Rhythmus</span></div>
-    </div>
-
-    <h2>Pläne <button class="act" id="new-plan">Neuer Plan</button></h2>
-    <div class="group">
-      ${state.plans.map((p) => html`<div class="li" data-edit="${p.id}">
-        <div class="meta"><div class="name">${p.name}</div><div class="sub">${p.items.length} Übungen${lastOf(p) ? ', zuletzt ' + fmtDate(lastOf(p), false) : ''}</div></div>
-        <button class="btn small primary" data-start="${p.id}" style="min-height:34px">Start</button></div>`)}
-      <div class="li" id="free"><div class="meta"><div class="name">Freies Training</div><div class="sub">Ohne Plan, Übungen spontan wählen</div></div>${raw(CHEV)}</div>
-    </div>
-
-    ${W.length ? html`<h2>Verlauf ${W.length > 5 ? html`<button class="act" id="all-hist">Alle</button>` : ''}</h2>
-      <div class="group">${W.slice(-5).reverse().map(histRow)}</div>` : ''}`;
-
+  const W = real(), ws = weekStart(Date.now()), next = nextPlan(), n = W.filter((w) => w.start >= ws).length;
+  const sets = next ? next.items.reduce((a, it) => a + it.sets, 0) : 0;
+  const S = strengthSeries(), now = S.length > 1 ? S.at(-1).y : null;
+  el.innerHTML = html`${pg('Kraft')}
+    <div class="lead day">${next ? html`<div class="k">${W.length ? 'Als Nächstes' : 'Dein erstes Training'}</div><div class="t">${next.name}</div>
+      <div class="s">${next.items.length} Übungen · ${sets} Sätze · etwa ${Math.max(20, Math.round((sets * 2.3) / 5) * 5)} min</div>${questHint(next)}
+      <button class="btn primary block" data-start="${next.id}">Training starten</button>`
+      : html`<div class="t">Dein erster Plan</div><div class="s">Passend zu Ziel, Tagen und Geräten, in einer Minute fertig.</div><button class="btn primary block" id="new-plan2">Plan erstellen</button>`}</div>
+    ${state.plans.length ? rw({ i: IC.target, t: 'Plan-Check', s: planCheck().verdict || 'Prüft deine ganze Woche', a: 'data-to="/coach"' }) : ''}
+    ${rw({ i: IC.chart, t: 'Fortschritt', s: now == null ? 'Muskel-Ränge, Balance und Volumen' : 'Kraft seit dem Start', sp: now == null ? '' : spark(slice(S, 91)), v: now == null ? null : pct(now), a: 'data-to="/progress"' })}
+    ${rw({ i: IC.search, t: 'Übungen', s: 'Ansehen, merken, eigene anlegen', a: 'data-to="/ex"' })}
+    ${rw({ i: IC.cal, t: 'Diese Woche', s: 'Krafttrainings', v: `${n} von ${game().goalW.gym}`, a: 'data-to="/today"' })}
+    <h2>Pläne <button class="act" id="new-plan">Neu</button></h2>
+    ${state.plans.map((p) => rw({ i: IC.list, t: p.name, s: `${p.items.length} Übungen${lastOf(p) ? ' · zuletzt ' + fmtDate(lastOf(p), false) : ''}`, a: `data-edit="${p.id}"`, btn: { t: 'Start', a: `data-start="${p.id}"` } }))}
+    ${rw({ i: IC.plus, t: 'Freies Training', s: 'Ohne Plan, Übungen spontan wählen', a: 'id="free"' })}
+    ${W.length ? html`<h2>Verlauf ${W.length > 4 ? html`<button class="act" id="all-hist">Alle</button>` : ''}</h2>${W.slice(-4).reverse().map(histRow)}` : ''}`;
   const newPlan = () => newPlanSheet(go);
-  $('#new-plan').onclick = newPlan;
-  const np2 = $('#new-plan2'); if (np2) np2.onclick = newPlan;
+  $('#new-plan').onclick = newPlan; const np2 = $('#new-plan2'); if (np2) np2.onclick = newPlan;
   $('#free').onclick = () => startWorkout(null);
-  $$('[data-start]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); startWorkout(b.dataset.start); });
-  $$('[data-edit]').forEach((b) => b.onclick = () => go('/plan/' + b.dataset.edit));
-  $$('[data-hist]').forEach((b) => b.onclick = () => go('/history/' + b.dataset.hist));
+  $$('[data-start]', el).forEach((b) => b.onclick = (e) => { e.stopPropagation(); startWorkout(b.dataset.start); });
+  $$('[data-edit]', el).forEach((b) => b.onclick = () => go('/plan/' + b.dataset.edit));
+  $$('[data-hist]', el).forEach((b) => b.onclick = () => go('/history/' + b.dataset.hist));
+  $$('[data-to]', el).forEach((b) => b.onclick = () => go(b.dataset.to));
   const ah = $('#all-hist'); if (ah) ah.onclick = () => go('/history');
-  bindPlayer(el, go);
-  bindBackupCard(el, () => home(el));
 }
 
 // Zahlt der nächste Plan auf eine offene Quest ein?
@@ -104,11 +80,7 @@ function questHint(plan) {
   return html`<div class="q-hint">${raw(ICO.bolt)}<span>Zählt für deine Quest: ${q.t}</span></div>`;
 }
 
-const histRow = (w) => {
-  const sets = w.items.reduce((a, it) => a + it.sets.filter((s) => !s.warm).length, 0);
-  return html`<div class="li" data-hist="${w.id}">
-    <div class="meta"><div class="name">${w.name}</div><div class="sub">${fmtDate(w.start)}, ${fmtMin(w.end - w.start)}, ${sets} Sätze</div></div>${raw(CHEV)}</div>`;
-};
+const histRow = (w) => rw({ i: IC.gym, t: w.name, s: fmtDate(w.start), v: fmtMin(w.end - w.start), vs: `${w.items.reduce((a, it) => a + it.sets.filter((s) => !s.warm).length, 0)} Sätze`, a: `data-hist="${w.id}"` });
 
 // ================= Plan bearbeiten =================
 export function planEdit(el, id) {
@@ -124,8 +96,8 @@ export function planEdit(el, id) {
         ${raw(thumb(e))}
         <div class="meta"><div class="name">${e.n}</div>
           <div class="sub">${cfg.rmin === cfg.rmax ? cfg.rmin : cfg.rmin + '–' + cfg.rmax} Wdh.${it.note ? ', ' + it.note : ''}</div>
-          <div class="sub" style="color:var(--platinum)">${li ? `Zuletzt ${fmtW(li.w)} kg × ${li.r}` : 'Noch kein Gewicht'}</div>
-          <div class="row gap-s mt" style="margin-top:10px">
+          <div class="sub" style="color:var(--platinum)">${li ? `Zuletzt ${fmtW(li.w)} kg × ${li.r}` : 'Noch kein Gewicht'}</div></div>
+          <div class="row gap-s mt plan-row" style="margin-top:10px">
             <button class="step" data-sm="${i}" aria-label="Satz weniger">−</button>
             <span class="d" style="min-width:74px;text-align:center;font-weight:650">${it.sets} Sätze</span>
             <button class="step" data-sp="${i}" aria-label="Satz mehr">+</button>
@@ -133,7 +105,7 @@ export function planEdit(el, id) {
             <button class="iconbtn plain" data-up="${i}" ${i === 0 ? 'disabled style="opacity:.25"' : ''}>${raw(I.up)}</button>
             <button class="iconbtn plain" data-down="${i}" ${i === p.items.length - 1 ? 'disabled style="opacity:.25"' : ''}>${raw(I.dn)}</button>
             <button class="iconbtn plain" data-menu="${i}">${raw(I.dots)}</button>
-          </div></div></div>`;
+          </div></div>`;
     })}</div>
     ${p.items.length ? '' : html`<div class="empty small">Noch keine Übungen im Plan.</div>`}
     <button class="btn block" id="add">${raw(I.plus)} Übungen hinzufügen</button>
@@ -267,7 +239,7 @@ function exBlock(it, i) {
         <div class="sub">${cfg.rmin === cfg.rmax ? cfg.rmin : cfg.rmin + '–' + cfg.rmax} Wdh.${perHand(e) ? ', kg pro Hantel' : ''}${it.note ? ', ' + it.note : ''}</div>
         ${li ? html`<div class="sub">Zuletzt ${fmtW(li.w)} kg × ${li.r}${other}</div>` : ''}</div>
       <button class="iconbtn plain" data-menu="${i}" aria-label="Optionen">${raw(I.dots)}</button></div>
-    ${sug ? html`<div class="tip ${sug.kind}">${raw(tipIcon)}<div class="tip-b"><span>${sug.text}</span>${sug.step ? html`<div class="steps" role="group" aria-label="Steigerung wählen">${STEPS.map((v) => html`<button class="${sug.inc === v ? 'on' : ''}" data-step="${v}" data-si="${i}">+${String(v).replace('.', ',')} kg</button>`)}</div>` : ''}${(sug.kind === 'down' || (sug.kind === 'up' && sug.inc != null)) && it.sets.some((x) => !x.warm && !x.done && x.w !== sug.w) ? html`<button class="tip-apply" data-apply="${i}">${String(sug.w).replace('.', ',')} kg übernehmen</button>` : ''}</div></div>` : ''}
+    ${sug ? html`<div class="tip ${sug.kind}">${raw(tipIcon)}<div class="tip-b"><span>${sug.text}</span>${sug.step ? html`<div class="steps" role="group" aria-label="Steigerung wählen">${STEPS.map((v) => html`<button class="${sug.inc === v ? 'on' : ''}" data-step="${v}" data-si="${i}">+${String(v).replace('.', SEP())} kg</button>`)}</div>` : ''}${(sug.kind === 'down' || (sug.kind === 'up' && sug.inc != null)) && it.sets.some((x) => !x.warm && !x.done && x.w !== sug.w) ? html`<button class="tip-apply" data-apply="${i}">${String(sug.w).replace('.', SEP())} kg übernehmen</button>` : ''}</div></div>` : ''}
     <div class="sets">${it.sets.map((s, j) => {
       if (!s.warm) no++;
       const isCur = cur && cur.i === i && cur.j === j;
@@ -275,7 +247,7 @@ function exBlock(it, i) {
         <button class="no ${s.warm ? 'w' : ''} ${s.done && s.gw ? 'gw' : ''}" data-warm="${j}" aria-label="${isCur ? 'Aktueller Satz' : 'Diesen Satz als aktuell markieren'}. Gedrückt halten: Aufwärmsatz umschalten" aria-pressed="${isCur ? 'true' : 'false'}">${s.warm ? 'W' : no}</button>
         <button class="val ${s.w == null ? 'empty' : ''}" data-f="w" data-j="${j}"><b>${fmtW(s.w)}</b><small>kg</small></button>
         <span class="x">×</span>
-        <button class="val ${s.r == null ? 'empty' : ''}" data-f="r" data-j="${j}"><b>${s.r ?? '–'}</b><small>Wdh.</small>${pushBadge(s)}</button>
+        <button class="val ${s.r == null ? 'empty' : ''}" data-f="r" data-j="${j}"><b>${s.r ?? '–'}</b><small>Wdh.</small>${j === gj ? pushBadge(s) : ''}</button>
         <button class="ok" data-ok="${j}" aria-label="Satz abhaken">${raw(I.check)}</button></div>${j === gj ? html`<div class="ghost-line">${raw(ICO.ghost)}<span>Dein Ghost: <b>${ghostTxt}</b></span></div>` : ''}`;
     })}</div>
     <div class="exb-actions"><button class="btn" data-add="${i}">${raw(I.plus)} Satz</button>${it.sets.length > 1 ? html`<button class="btn" data-rm="${i}">Satz entfernen</button>` : ''}</div>
@@ -352,16 +324,40 @@ function bindWorkout(el) {
   });
 }
 
+function markDone(i, j) {
+  const a = state.active, it = a.items[i], s = it.sets[j];
+  if (s.w == null) s.w = 0;
+  s.done = true; a.last = Date.now();
+  a.lastI = i; // aktuelle Übung merken: dort geht's nach der Pause weiter
+  a.cur = null; // weiter zum nächsten offenen Satz
+  s.gw = !s.warm && beatsGhost(getEx(it.exId), s, s.prev, a.bw);
+}
+// ---------- Für die iOS-App: Dynamic Island, Sperrbildschirm ----------
+const setInfo = (i, j) => { const it = state.active.items[i], s = it.sets[j], no = it.sets.slice(0, j + 1).filter((x) => !x.warm).length, of = it.sets.filter((x) => !x.warm).length; return { i, j, ex: shortName(it.exId), what: s.warm ? 'Aufwärmen' : `Satz ${no}/${of}`, load: s.w ? `${fmtW(s.w)} kg × ${s.r ?? '–'}` : `${s.r ?? '–'} Wdh.`, rest: exCfg(it.exId).rest }; };
+// Alles, was noch offen ist, in der Reihenfolge, in der die App weitergeht
+export function liveWorkout() {
+  const a = state.active; if (!a) return null;
+  const c = curPos(), n = a.items.length, Q = [];
+  if (c) for (let k = 0; k < n; k++) { const i = (c.i + k) % n, S = a.items[i].sets.map((s, j) => j).filter((j) => !a.items[i].sets[j].done); if (k === 0) S.sort((x, y) => (x === c.j ? -1 : y === c.j ? 1 : x - y)); for (const j of S) Q.push(setInfo(i, j)); }
+  const all = a.items.flatMap((it) => it.sets);
+  return { id: a.id, name: a.name, start: a.start, done: all.filter((s) => s.done).length, total: all.length, queue: Q.slice(0, 40), rest: a.rest && a.rest.end > Date.now() ? { end: a.rest.end, total: a.rest.total } : null };
+}
+// Sätze, die außerhalb der App abgehakt wurden, übernehmen. Schon erledigte bleiben, wie sie sind.
+export function applyOutside(list) {
+  const a = state.active; if (!a) return 0; let n = 0;
+  for (const { i, j } of list) { const s = a.items[i] && a.items[i].sets[j]; if (!s || s.done || !s.r) continue; markDone(i, j); n++; }
+  return n;
+}
+export function setRest(r) {
+  const a = state.active; if (!a) return;
+  a.rest = r && r.end > Date.now() ? { end: r.end, total: r.total, beeped: false, ask: null } : null;
+}
 function toggleSet(i, j, fromKeypad = false) {
   const it = state.active.items[i], s = it.sets[j];
   if (s.done) { s.done = false; s.gw = false; save(); rerCard(i); updateProgress(); return; }
   if (!s.r) { toast('Wiederholungen eintragen'); openKeypad(i, j, 'r'); return; }
-  if (s.w == null) s.w = 0;
-  s.done = true;
-  state.active.lastI = i; // aktuelle Übung merken: dort geht's nach der Pause weiter
-  state.active.cur = null; // weiter zum nächsten offenen Satz
+  markDone(i, j); haptic();
   const e = getEx(it.exId), bw = state.active.bw;
-  s.gw = !s.warm && beatsGhost(e, s, s.prev, bw);
   // Live-Rekord: geschätztes Maximum über allem, was es je gab (einmal pro Übung)
   let pr = false;
   if (!s.warm) {
@@ -485,7 +481,7 @@ function pickStep(i, v) {
   it.sug = suggestion(it.exId, it.tmpl);
   if (it.sug) for (const s of it.sets) if (!s.warm && !s.done && s.auto) { s.w = it.sug.w; s.tg = it.sug.r; }
   save(); rerCard(i);
-  toast(`Gemerkt: +${String(v).replace('.', ',')} kg bei ${getEx(it.exId).n}`);
+  toast(`Gemerkt: +${String(v).replace('.', SEP())} kg bei ${getEx(it.exId).n}`);
 }
 
 // ---------- Da geht mehr: Vorschlag mit Hantel-Animation ----------
@@ -502,8 +498,8 @@ function moreWeight(i, j, why) {
     <svg class="mp-bar" viewBox="0 0 220 70" aria-hidden="true"><rect x="6" y="32" width="208" height="6" rx="3" class="b"/>
       <rect x="52" y="10" width="13" height="50" rx="3" class="p"/><rect x="155" y="10" width="13" height="50" rx="3" class="p"/>
       <rect x="38" y="14" width="11" height="42" rx="3" class="n l"/><rect x="171" y="14" width="11" height="42" rx="3" class="n r"/></svg>
-    <h2>Da geht mehr</h2><p>${why}. ${open.length ? html`Willst du die nächsten Sätze mit <b>${String(nw).replace('.', ',')} kg</b> machen?` : 'Beim nächsten Training geht das Gewicht hoch, ist gemerkt.'}</p>
-    <div class="mp-b">${open.length ? html`<button class="btn" id="mp-no">Lieber nicht</button><button class="btn primary" id="mp-yes">Ja, +${String(cfg.inc).replace('.', ',')} kg</button>` : html`<button class="btn primary block" id="mp-no">Stark</button>`}</div></div>`);
+    <h2>Da geht mehr</h2><p>${why}. ${open.length ? html`Willst du die nächsten Sätze mit <b>${String(nw).replace('.', SEP())} kg</b> machen?` : 'Beim nächsten Training geht das Gewicht hoch, ist gemerkt.'}</p>
+    <div class="mp-b">${open.length ? html`<button class="btn" id="mp-no">Lieber nicht</button><button class="btn primary" id="mp-yes">Ja, +${String(cfg.inc).replace('.', SEP())} kg</button>` : html`<button class="btn primary block" id="mp-no">Stark</button>`}</div></div>`);
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('in'));
   try { navigator.vibrate && navigator.vibrate([15, 30, 15]); } catch { /* egal */ }
@@ -513,7 +509,7 @@ function moreWeight(i, j, why) {
   if (yes) yes.onclick = () => {
     for (const x of open) { x.w = nw; x.auto = false; }
     save(); rerCard(i); close();
-    toast(`Nächste Sätze: ${String(nw).replace('.', ',')} kg`);
+    toast(`Nächste Sätze: ${String(nw).replace('.', SEP())} kg`);
   };
   setTimeout(() => { if (el.isConnected && !yes) close(); }, 6000);
 }
@@ -545,7 +541,7 @@ function applySug(i) {
   const it = state.active.items[i], sug = it.sug; if (!sug) return;
   for (const s of it.sets) if (!s.warm && !s.done) { s.w = sug.w; s.tg = sug.r; }
   save(); rerCard(i);
-  toast(`Übernommen: ${String(sug.w).replace('.', ',')} kg`);
+  toast(`Übernommen: ${String(sug.w).replace('.', SEP())} kg`);
 }
 
 // ---------- Pause vorbei: Pop-up, egal wo du in der App bist ----------
@@ -557,7 +553,7 @@ function nextSetInfo() {
     const idx = c.i, it = items[idx], j = c.j;
     const s = it.sets[j], no = it.sets.slice(0, j + 1).filter((x) => !x.warm).length;
     const what = s.warm ? 'Aufwärmsatz' : `Satz ${no}`;
-    const load = s.w ? `${String(s.w).replace('.', ',')} kg × ${s.r ?? '–'}` : `${s.r ?? '–'} Wdh.`;
+    const load = s.w ? `${String(s.w).replace('.', SEP())} kg × ${s.r ?? '–'}` : `${s.r ?? '–'} Wdh.`;
     const p = s.prev, more = !s.warm && p && p.r != null && s.tg != null && (s.w || 0) === (p.w || 0) && s.tg > p.r ? s.tg - p.r : 0;
     const push = more ? `Letztes Mal ${p.r}. Hol dir ${more === 1 ? 'die eine' : 'die ' + more} mehr.` : '';
     return { name: getEx(it.exId).n, what, load, idx, j, push };
@@ -572,6 +568,8 @@ function restDone() {
   const r = state.active && state.active.rest;
   if (!r || Date.now() < r.end || r.popped) return;
   if (Date.now() - r.end > 15 * 60000) { r.popped = true; save(); return; } // viel zu alt
+  // iOS-App: Ging die Pause draußen zu Ende, hat das der Sperrbildschirm schon gesagt
+  if (isNative()) { if (document.hidden) return; if (Date.now() - r.end > 3000) { r.popped = r.beeped = true; save(); return; } }
   r.popped = true; r.beeped = true; save(); // bewusst ohne Ton
   if (!document.hidden) cancelRest(); // App ist offen: keine zweite Mitteilung über ntfy
   const nx = nextSetInfo();
@@ -653,6 +651,15 @@ function exMenu(el, i) {
 }
 
 // ================= Abschluss =================
+// Vergessen zu beenden? Dann zählt der letzte Satz plus fünf Minuten, sonst stünden acht Stunden Training im Verlauf.
+const FORGOT = 90 * 60000;
+export const endOf = (a, now = Date.now()) => { const l = Math.max(a.start, a.last || 0, (a.rest || {}).end || 0); return now - l > FORGOT ? Math.min(now, l + 5 * 60000) : now; };
+export function forgotten() {
+  const a = state.active; if (!a || Date.now() - Math.max(a.start, a.last || 0) < FORGOT || document.querySelector('.sheet-wrap,.onb,.celeb')) return; const n = a.items.flatMap((i) => i.sets).filter((s) => s.done).length;
+  const s = sheet(html`<div class="pad"><h3>Trainierst du noch?</h3><p class="muted" style="line-height:1.5">„${a.name}“ läuft noch. ${n ? 'Beim Beenden zählt die Zeit bis zu deinem letzten Satz.' : 'Du hast noch keinen Satz abgehakt.'}</p><button class="btn primary block mt" id="fg-end">${n ? 'Beenden und ansehen' : 'Verwerfen'}</button><button class="btn block" id="fg-go" style="margin-top:10px">Weiter trainieren</button></div>`);
+  $('#fg-end', s).onclick = () => { s.close(); if (!n) { cancelRest(); state.active = null; save(); go('/train', true); return; } go('/workout'); setTimeout(finishScreen, 350); };
+  $('#fg-go', s).onclick = () => { a.last = Date.now(); save(); s.close(); go('/workout'); };
+}
 function finishScreen() {
   const a = state.active;
   const loose = a.items.reduce((n, it) => n + it.sets.filter((s) => !s.done && !s.auto && s.r).length, 0);
@@ -660,7 +667,7 @@ function finishScreen() {
   const build = () => {
     const items = a.items.map((it) => ({ exId: it.exId, note: it.note,
       sets: it.sets.filter((s) => s.done || (keepLoose && !s.auto && s.r)).map(({ r, w, warm, rir }) => ({ r, w: w || 0, warm, done: true, ...(rir != null ? { rir } : {}) })) })).filter((it) => it.sets.length);
-    return { id: a.id, planId: a.planId, name: a.name, start: a.start, end: Date.now(), bw: a.bw, items };
+    return { id: a.id, planId: a.planId, name: a.name, start: a.start, end: endOf(a), bw: a.bw, items };
   };
   const w0 = build();
   if (!w0.items.length && !loose) {
@@ -744,7 +751,7 @@ function finishScreen() {
 export function historyList(el) {
   el.innerHTML = html`<div class="top"><button class="iconbtn" onclick="history.back()">${raw(I.back)}</button></div>
     <h1>Verlauf</h1><p class="page-sub">${real().length} Trainings</p>
-    ${real().length ? html`<div class="group">${real().reverse().map(histRow)}</div>` : html`<div class="empty">Noch keine Trainings.</div>`}`;
+    ${real().length ? html`${real().reverse().map(histRow)}` : html`<div class="empty">Noch keine Trainings.</div>`}`;
   $$('[data-hist]').forEach((b) => b.onclick = () => go('/history/' + b.dataset.hist));
 }
 
@@ -757,7 +764,7 @@ export function historyDetail(el, id) {
   const planOk = w.planId && state.plans.some((p) => p.id === w.planId);
   el.innerHTML = html`<div class="top"><button class="iconbtn" id="back">${raw(I.back)}</button><div class="grow"></div><button class="iconbtn" id="hmenu">${raw(I.dots)}</button></div>
     <h1>${w.name}</h1>
-    <p class="page-sub">${fmtDate(w.start)}, ${new Date(w.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</p>
+    <p class="page-sub">${fmtDate(w.start)}, ${new Date(w.start).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })} Uhr</p>
     <div class="stats">
       <div><b data-count="${Math.max(1, Math.round((w.end - w.start) / 60000))}">${Math.max(1, Math.round((w.end - w.start) / 60000))}</b><span>${Math.round((w.end - w.start) / 60000) <= 1 ? 'Minute' : 'Minuten'}</span></div>
       <div><b data-count="${sets}">${sets}</b><span>Arbeitssätze</span></div>

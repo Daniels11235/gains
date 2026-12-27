@@ -1,7 +1,7 @@
 {
-  "name": "GAINS – Gym Tracker",
-  "short_name": "GAINS",
-  "start_url": "./#/train",
+  "name": "Zenit – Kraft, Laufen, Alltag",
+  "short_name": "Zenit",
+  "start_url": "./#/today",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

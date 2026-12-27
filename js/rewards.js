@@ -1,17 +1,20 @@
 // Oberfläche des Fortschritts-Systems: Spielerkarte, Quests, Rang-Embleme, Ränge-Ansicht,
 // Belohnungen-Seite, Feier-Bildschirme, XP-Pops und Teilen-Karte.
+import { LOC } from './i18n.js';
 import { state, save } from './store.js';
 import { MUSCLES } from './data.js';
 import { bodySVG, legsSVG } from './body.js';
 import { $, $$, html, raw, esc, toast, fmt, todayKey, weekStart } from './util.js';
-import { game, fresh, weekQuests, rankOf, stepLabel, nextTarget, TIERS, ACCENTS, SECRET_LVL, XP, applyAccent, DEFAULT_ACCENT, pending, markShown, syncSteps, titleFor, TITLE_LIST, dayFood, levelOf, questProgress } from './game.js';
+import { game, fresh, weekQuests, rankOf, stepLabel, nextTarget, TIERS, ACCENTS, SECRET_LVL, XP, applyAccent, accentId, pending, markShown, syncSteps, titleFor, TITLE_LIST, dayFood, levelOf, questProgress } from './game.js';
+import { distName, fmtTime } from './run.js';
+import { shareNative } from './native.js';
 import { monthStats, firstMonth, ymOf, ymShift, ymLabel } from './month.js';
 import { celebrate } from './fx.js';
 import { initLsd } from './theme.js';
 import { mod } from './privacy.js';
 import { GLOW } from './exlib.js';
 
-const n0 = (v) => Math.round(v).toLocaleString('de-DE');
+const n0 = (v) => Math.round(v).toLocaleString(LOC());
 const CHEV = '<svg class="chev" viewBox="0 0 8 13"><path d="M1.5 1.5l5 5-5 5"/></svg>';
 export const ICO = {
   flame: '<svg viewBox="0 0 24 24"><path d="M12 2.5c.6 3.2 2.6 4.9 4.3 6.8 1.6 1.8 2.7 3.6 2.7 6.1A7 7 0 0 1 12 22a7 7 0 0 1-7-6.6c-.1-2.2.8-4 2.2-5.4.2 1.6.9 2.8 2.1 3.4-.4-3.9 1.1-7.6 2.7-10.9z"/></svg>',
@@ -52,41 +55,6 @@ export function emblem(t, sub = 0, size = 44) {
     ${mark}</svg>`;
 }
 
-// ---------- Spielerkarte ----------
-function comboState(G) {
-  const k = todayKey();
-  const d = G.day[k] || {}, f = dayFood(k);
-  const trained = (d.train || 0) > 0;
-  if (trained && f.pHit) return { on: true, t: `aktiv, +${n0(d.combo || 0)} XP` };
-  if (trained) return { on: false, t: `noch ${n0(Math.max(1, f.pGoal * 0.95 - f.p))} g Protein` };
-  if (f.pHit) return { on: false, t: 'jetzt noch trainieren' };
-  return { on: false, t: 'heute möglich' };
-}
-export function playerCard(G = game()) {
-  const C = 2 * Math.PI * 27;
-  const cs = comboState(G);
-  return html`<div class="pcard" id="pcard" role="button" aria-label="Belohnungen öffnen">
-    <div class="pc-top">
-      <div class="lv-ring"><svg viewBox="0 0 62 62"><circle class="bg" cx="31" cy="31" r="27" fill="none" stroke-width="4"/>
-        <circle class="fg" cx="31" cy="31" r="27" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - G.frac)}"/></svg><div class="lv-n">${G.L}</div></div>
-      <div class="pc-meta"><div class="pc-t"><b>Level ${G.L}</b><span>${G.title}</span></div>
-        <div class="xpbar"><i style="width:${(G.frac * 100).toFixed(1)}%"></i></div>
-        <div class="pc-s">${n0(G.into)} von ${n0(G.need)} XP bis Level ${G.L + 1}</div></div>
-      ${raw(CHEV)}
-    </div>
-    <div class="pc-row">
-      <div class="pc-chip flame" title="Wochen am Stück mit deinem Wochenziel">${raw(ICO.flame)}<div><b>${G.streak}</b> ${G.streak === 1 ? 'Woche' : 'Wochen'}</div></div>
-      ${G.shields ? html`<div class="pc-chip" title="Schutzschild: rettet eine verpasste Woche">${raw(ICO.shield)}<b>${G.shields}</b></div>` : ''}
-      ${mod('food') ? html`<div class="pc-chip combo ${cs.on ? 'on' : ''}" id="pc-combo">${raw(ICO.bolt)}<div class="tx"><b>Combo ×1,5</b><span>${cs.t}</span></div></div>` : ''}
-    </div>
-  </div>`;
-}
-export function bindPlayer(root, go) {
-  const c = $('#pcard', root); if (!c) return;
-  c.onclick = () => go('/rewards');
-  const cb = $('#pc-combo', root); if (cb) cb.onclick = (e) => { e.stopPropagation(); go('/food'); };
-}
-
 // ---------- Quests ----------
 export function questsCard() {
   const Q = weekQuests();
@@ -99,7 +67,7 @@ export function questsCard() {
         <div class="ic">${q.done ? raw(ICO.check) : `${n0(q.v)}/${q.of}`}</div></div>
       <div class="meta"><div class="name">${q.t}</div><div class="sub">${q.s}</div></div>
       <div class="q-xp">+${XP.quest}</div></div>`)}
-      <div class="q-bonus"><span>${done === Q.list.length ? 'Alle drei geschafft. Stark.' : 'Bonus für alle drei'}</span><b>+${XP.questAll} XP</b></div></div>`;
+      <div class="q-bonus"><span>${done === Q.list.length ? 'Alle geschafft. Stark.' : `Bonus für alle ${Q.list.length === 4 ? 'vier' : 'drei'}`}</span><b>+${XP.questAll} XP</b></div></div>`;
 }
 
 // ---------- Ränge (Fortschritt) ----------
@@ -150,7 +118,7 @@ function achCards(G) {
 export function rewardsPage(el, go) {
   const G = fresh();
   const C = 2 * Math.PI * 58;
-  const cur = state.game.accent || DEFAULT_ACCENT;
+  const cur = accentId();
   const nextTitle = TITLE_LIST.find(([l]) => l > G.L);
   const secretOpen = G.L >= SECRET_LVL || state.game.lsdFound;
   const achDone = G.ach.filter((a) => a.done).length;
@@ -163,8 +131,11 @@ export function rewardsPage(el, go) {
       <div class="pc-s">${n0(G.into)} von ${n0(G.need)} XP · insgesamt ${n0(G.xp)} XP</div>
       ${nextTitle ? html`<div class="dim small mt">Nächster Titel: ${nextTitle[1]} ab Level ${nextTitle[0]}</div>` : ''}
     </div>
-    <div class="row gap mt"><button class="btn primary metal grow" id="rw-share">${raw(ICO.share)} Teilen</button></div>
+    <div class="stats mt"><div><b>${G.streak}</b><span>${G.streak === 1 ? 'Woche' : 'Wochen'} Serie</span></div><div><b>${G.shields}</b><span>${G.shields === 1 ? 'Schutzschild' : 'Schutzschilde'}</span></div><div><b>${achDone}</b><span>Erfolge</span></div></div>
+    ${questsCard()}
+    <div style="height:12px"></div>
     <button class="li month-row" id="rw-month"><div class="meta"><div class="name">Monatsrückblick</div><div class="sub">${ymLabel(ymOf())} und alle Monate davor</div></div>${raw(CHEV)}</button>
+    <button class="li month-row" id="rw-share"><div class="meta"><div class="name">Level teilen</div><div class="sub">Als Bild für Freunde</div></div>${raw(CHEV)}</button>
 
     <h2>Akzentfarbe</h2>
     <div class="sw-grid">${ACCENTS.map((a) => {
@@ -186,17 +157,19 @@ export function rewardsPage(el, go) {
       <span>Je Arbeitssatz (bis ${XP.setCap})</span><b>+${XP.set}</b>
       <span>Satz stärker als dein Ghost</span><b>+${XP.ghost}</b>
       <span>Neuer Rekord</span><b>+${XP.pr}</b>
+      ${mod('run') ? html`<span>Lauf, dazu ${XP.km} je Kilometer</span><b>+${XP.act}</b>
+      <span>Lauf mit neuer Bestzeit</span><b>+${XP.runPr}</b>` : ''}
       <span>Protein-Ziel am Tag</span><b>+${XP.protein}</b>
       <span>Kalorien im Ziel (±10 %)</span><b>+${XP.kcal}</b>
       <span>Combo: Training + Protein am selben Tag</span><b>×1,5</b>
-      <span>Wochenziel erreicht (${G.target} Trainings)</span><b>+${XP.perfectWeek}</b>
+      <span>Wochenziel erreicht (${G.target} Einheiten)</span><b>+${XP.perfectWeek}</b>
       <span>Wochen-Quest</span><b>+${XP.quest}</b>
       <span>Rang-Stufe aufgestiegen</span><b>+${XP.rankStep}</b>
       <span>Erfolg: Bronze, Silber, Gold</span><b>+${XP.ach.join('/')}</b>
     </div>
-    <p class="dim small" style="margin:10px 6px 0">Alle 4 perfekten Wochen gibt's ein Schutzschild. Es rettet deine Serie, wenn du mal eine Woche nicht kannst (Urlaub, krank). Maximal 2.</p>`;
+    <p class="dim small" style="margin:10px 6px 0">Alle 4 perfekten Wochen gibt's ein Schutzschild. Es rettet deine Serie, wenn du mal eine Woche nicht kannst. Maximal 2. Für Krankheit und Urlaub trag auf „Heute“ eine Pause ein, die kostet kein Schild.</p>`;
 
-  $('#rw-back').onclick = () => (history.length > 1 ? history.back() : go('/train'));
+  $('#rw-back').onclick = () => (history.length > 1 ? history.back() : go('/today'));
   $$('.sw', el).forEach((b) => b.onclick = () => {
     if (b.classList.contains('lock')) { toast(`Schaltest du mit Level ${b.dataset.lvl} frei`); return; }
     state.game.accent = b.dataset.acc; save(); applyAccent(b.dataset.acc);
@@ -228,7 +201,7 @@ function overlay(inner, acts) {
   return new Promise((resolve) => {
     const o = document.createElement('div');
     o.className = 'celeb';
-    o.innerHTML = `<div class="rays"></div><div class="stage">${inner}</div><div class="acts">${acts.map((a, i) => `<button class="btn block ${i === 0 ? 'primary' : 'ghost'}" data-i="${i}">${a}</button>`).join('')}</div>`;
+    o.innerHTML = `<div class="stage">${inner}</div><div class="acts">${acts.map((a, i) => `<button class="btn block ${i === 0 ? 'primary' : 'ghost'}" data-i="${i}">${a}</button>`).join('')}</div>`;
     document.body.appendChild(o);
     o.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => {
       o.classList.add('out');
@@ -255,17 +228,17 @@ async function showOne(it) {
     const nt = nextTarget(it.m, G.ms);
     setTimeout(() => celebrate(true), 350);
     await overlay(`${emblem(Math.min(5, t), t >= 5 ? 0 : it.step % 3, 132)}<div class="k">NEUER RANG</div><div class="h">${TIERS[Math.min(5, t)].n}</div>
-      <div class="p"><b>${MUSCLES[it.m]}</b> ist aufgestiegen. +${XP.rankStep * (it.step - it.from)} XP.${nt ? `<br>Nächstes Ziel ${nt.tier.n}: ${nt.name.split(' – ')[0]} ${nt.bwEx ? (nt.w ? '+' + fmt(nt.w, 1) + ' kg' : '') : fmt(nt.w, 1) + ' kg'} × ${nt.reps}.` : ''}</div>`, ['Weiter']);
+      <div class="p"><b>${MUSCLES[it.m]}</b> ist aufgestiegen. +${XP.rankStep * (it.step - it.from)} XP.${nt ? `<br>Nächstes Ziel ${nt.tier.n}: ${nt.name.split(' – ')[0]} ${nt.bwEx ? (nt.w ? '+' + fmt(nt.w, 1) + ' kg' : '') : fmt(nt.w, 1) + '\u00a0kg'}\u00a0×\u00a0${nt.reps}.` : ''}</div>`, ['Weiter']);
   } else if (it.type === 'ach') {
     setTimeout(() => celebrate(false), 300);
     await overlay(`<div class="big-lv" style="font-size:0">${ICO.medal.replace('<svg', '<svg style="width:78px;height:78px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"')}</div>
       <div class="k">ERFOLG FREIGESCHALTET</div><div class="h"${Math.max(...it.a.n.split(' ').map((x) => x.length)) > 11 ? ' style="font-size:30px"' : ''}>${it.a.n}</div><div class="p">${it.a.d}${it.a.tier == null ? '' : `, ${TIER_N[it.a.tier]}`}. <b>+${it.a.xp} XP</b></div>`, ['Weiter']);
   }
 }
-// Einmaliges Intro für alle, die GAINS schon benutzen
+// Einmaliges Intro für alle, die Zenit schon benutzen
 async function intro(go) {
   const G = fresh();
-  const r = await overlay(`<div class="big-lv">${G.L}</div><div class="k">NEU IN GAINS</div><div class="h">Dein Training zählt jetzt</div>
+  const r = await overlay(`<div class="big-lv">${G.L}</div><div class="k">Neu in Zenit</div><div class="h">Dein Training zählt jetzt</div>
     <div class="p">${state.workouts.filter((w) => !w.baseline).length > 1 ? 'Aus deinem bisherigen Verlauf hast du' : 'Mit deinem ersten Training hast du'} <b>${n0(G.xp)} XP</b> gesammelt. Das ist Level ${G.L}, <b>${G.title}</b>.</div>
     <div class="feat">
       <div>${ICO.rank}<span><b>Muskel-Ränge</b>Eisen bis Obsidian, je nachdem wie stark du im Verhältnis zu deinem Körpergewicht bist.</span></div>
@@ -286,14 +259,15 @@ async function recap() {
   if ((state.game.recap || 0) >= last) return false;
   state.game.recap = last; save();
   const wk = G.wk[last];
-  if (!wk || !wk.sessions) return false;
+  const all = wk ? (wk.sessions || 0) + (wk.acts || 0) : 0;
+  if (!all) return false;
   const qs = (state.game.quests || {})[last] || [];
   const wkInfo = G.weeks.find((w) => w.ws === last) || {};
   const qd = qs.filter((q) => questProgress(q, wk).done).length;
   const cell = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
   const r = await overlay(`<div class="k">KW ${isoWeek(last)} IM RÜCKBLICK</div><div class="h">+${n0(wk.xp)} XP</div>
-    <div class="p">${wkInfo.st === 'perfect' ? `Wochenziel geschafft. Deine Serie steht bei <b>${G.streak} ${G.streak === 1 ? 'Woche' : 'Wochen'}</b>.` : wkInfo.st === 'shield' ? 'Wochenziel verpasst, aber dein <b>Schutzschild</b> hat die Serie gerettet.' : `Wochenziel diesmal verpasst (${wk.sessions} von ${G.target}). Neue Woche, neue Chance.`}</div>
-    <div class="recap">${cell(wk.sessions, 'Trainings')}${cell(wk.prs, 'Rekorde')}${cell(wk.ghosts, 'Ghost besiegt')}${cell(wk.protein || 0, 'Protein-Tage')}${qs.length ? cell(`${qd}/${qs.length}`, 'Quests') : ''}</div>`,
+    <div class="p">${wkInfo.st === 'perfect' ? `Wochenziel geschafft. Deine Serie steht bei <b>${G.streak} ${G.streak === 1 ? 'Woche' : 'Wochen'}</b>.` : wkInfo.st === 'shield' ? 'Wochenziel verpasst, aber dein <b>Schutzschild</b> hat die Serie gerettet.' : wkInfo.st === 'pause' ? 'Pausenwoche: Deine Serie ist unverändert.' : `Wochenziel diesmal verpasst (${all} von ${G.target}). Neue Woche, neue Chance.`}</div>
+    <div class="recap">${cell(all, all === 1 ? 'Einheit' : 'Einheiten')}${wk.km ? cell(fmt(wk.km, 1), 'km gelaufen') : ''}${wk.sessions ? cell(wk.prs, 'Rekorde') + cell(wk.ghosts, 'Ghost besiegt') : ''}${cell(wk.protein || 0, 'Protein-Tage')}${qs.length ? cell(`${qd}/${qs.length}`, 'Quests') : ''}</div>`,
     ['Teilen', 'Weiter']);
   if (r === 0) shareCard(G, last);
   return true;
@@ -322,7 +296,8 @@ export async function maybeCelebrate(go) {
 
 // ---------- Teilen-Karte (Instagram-Story-Format) ----------
 // Teilen-Bilder sind immer schwarz, also die helle Variante der Akzentfarbe nehmen
-const shareInk = () => GLOW[state.game.accent || DEFAULT_ACCENT] || '#ededef';
+export const shareBg = () => ({ black: '#000', navy: '#0a1229' })[state.settings.tone] || '#0b0e15';
+export const shareInk = () => GLOW[accentId()] || '#ededef';
 function hexPath(ctx, cx, cy, r) {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
@@ -349,14 +324,14 @@ export async function shareCard(G = game(), weekTs = null) {
   const ctx = cv.getContext('2d');
   try { ctx.fontStretch = 'expanded'; } catch { /* älteres Safari */ }
   const acc = shareInk();
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = shareBg(); ctx.fillRect(0, 0, W, H);
   const rg = ctx.createRadialGradient(W * 0.8, 200, 0, W * 0.8, 200, 1100);
   rg.addColorStop(0, 'rgba(255,255,255,.12)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
   const metal = (x0, x1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); [['#7c7c82', 0], ['#f4f4f6', .3], ['#9d9ea3', .48], ['#ffffff', .64], ['#85858b', 1]].forEach(([c, o]) => g.addColorStop(o, c)); return g; };
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = metal(340, 740); ctx.font = '800 96px Archivo, sans-serif';
-  ctx.fillText('GAINS', W / 2, 200);
+  ctx.fillText('Zenit', W / 2, 200);
   // Level-Medaille
   const cx = W / 2, cy = 520;
   ctx.beginPath(); ctx.arc(cx, cy, 190, 0, Math.PI * 2); ctx.strokeStyle = '#1c1c20'; ctx.lineWidth = 18; ctx.stroke();
@@ -388,12 +363,13 @@ export async function shareCard(G = game(), weekTs = null) {
   });
   ctx.fillStyle = '#ededef'; ctx.font = '700 44px -apple-system, system-ui, sans-serif';
   ctx.fillText(`${G.streak} ${G.streak === 1 ? 'Woche' : 'Wochen'} Rhythmus am Stück`, W / 2, 1720);
-  ctx.fillStyle = '#4d4d53'; ctx.font = '500 32px -apple-system, system-ui, sans-serif'; ctx.fillText('Trainiert mit GAINS', W / 2, 1820);
-  await shareCanvas(cv, `GAINS-Level-${G.L}.png`, 'Mein GAINS-Fortschritt');
+  ctx.fillStyle = '#4d4d53'; ctx.font = '500 32px -apple-system, system-ui, sans-serif'; ctx.fillText('Trainiert mit Zenit', W / 2, 1820);
+  await shareCanvas(cv, `Zenit-Level-${G.L}.png`, 'Mein Zenit-Fortschritt');
 }
-async function shareCanvas(cv, name, title) {
+export async function shareCanvas(cv, name, title) {
   const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
   const file = new File([blob], name, { type: 'image/png' });
+  if (await shareNative(file)) return;
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -409,11 +385,13 @@ const hours = (min) => (min >= 60 ? `${fmt(min / 60, min < 600 ? 1 : 0)} h` : `$
 const signed = (v, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${fmt(Math.abs(v), d)}`;
 export function monthPage(el, ym, go) {
   const S = monthStats(ym), first = firstMonth(), cur = ymOf();
-  const cmp = S.prev && !S.running ? S.workouts - S.prev.workouts : null;
+  const cmp = S.prevTotal && !S.running ? S.total - S.prevTotal : null;
   el.innerHTML = html`<div class="top"><button class="iconbtn" id="mo-back" aria-label="Zurück">${raw(ICO.back)}</button><div class="title-s">Monatsrückblick</div><div style="width:44px"></div></div>
     <div class="day-nav"><button class="iconbtn plain" id="mo-prev" aria-label="Voriger Monat" ${ym <= first ? 'disabled style="opacity:.25"' : ''}>${raw(ICO.back)}</button><b>${S.label}${S.running ? ' bisher' : ''}</b><button class="iconbtn plain" id="mo-next" aria-label="Nächster Monat" style="transform:scaleX(-1);${ym >= cur ? 'opacity:.25' : ''}" ${ym >= cur ? 'disabled' : ''}>${raw(ICO.back)}</button></div>
-    <div class="mo-hero"><b>${S.workouts}</b><span>${S.workouts === 1 ? 'Training' : 'Trainings'}${cmp ? `, ${Math.abs(cmp)} ${cmp > 0 ? 'mehr' : 'weniger'} als im Vormonat` : ''}</span></div>
-    ${S.workouts ? html`<div class="stats"><div><b>${hours(S.minutes)}</b><span>im Gym</span></div><div><b>${fmt(S.tons, 1)}</b><span>Tonnen bewegt</span></div><div><b>${n0(S.sets)}</b><span>${S.sets === 1 ? 'Arbeitssatz' : 'Arbeitssätze'}</span></div></div>
+    <div class="mo-hero"><b>${S.total}</b><span>${S.total === 1 ? 'Einheit' : 'Einheiten'}${cmp ? `, ${Math.abs(cmp)} ${cmp > 0 ? 'mehr' : 'weniger'} als im Vormonat` : ''}</span></div>
+    ${S.runs ? html`<h2>Laufen</h2><div class="stats"><div><b>${fmt(S.km, 1)}</b><span>Kilometer${S.prevKm && !S.running ? `, ${signed(S.km - S.prevKm, 0)} zum Vormonat` : ''}</span></div><div><b>${S.runs}</b><span>${S.runs === 1 ? 'Lauf' : 'Läufe'}, ${hours(S.runMin)}</span></div><div><b>${fmt(S.long, 1)}</b><span>km am Stück</span></div></div>
+    ${S.runPrs.length ? html`<div class="group mt">${S.runPrs.map((p) => html`<div class="li" style="cursor:default"><div class="meta"><div class="name">${distName(p.d)}</div><div class="sub">Neue Bestzeit ${fmtTime(p.to)}</div></div><div class="end"><span class="up-t">−${fmtTime(p.from - p.to)}</span></div></div>`)}</div>` : ''}` : ''}
+    ${S.workouts ? html`${S.runs ? html`<h2>Kraft</h2>` : ''}<div class="stats"><div><b>${hours(S.minutes)}</b><span>im Gym</span></div><div><b>${fmt(S.tons, 1)}</b><span>Tonnen bewegt</span></div><div><b>${n0(S.sets)}</b><span>${S.sets === 1 ? 'Arbeitssatz' : 'Arbeitssätze'}</span></div></div>
     <h2>Rekorde <span class="act">${S.prCount}</span></h2>
     ${S.prs.length ? html`<div class="group">${S.prs.slice(0, 5).map((p) => html`<div class="li" data-ex="${p.exId}"><div class="meta"><div class="name">${p.name}</div><div class="sub">Geschätztes Maximum ${fmt(p.to, 1)} kg</div></div><div class="end"><span class="up-t">+${fmt(p.gain, 1)} kg</span></div></div>`)}</div>` : html`<div class="card muted small">In diesem Monat kein neuer Rekord.</div>`}
     ${S.ranks.length ? html`<h2>Rang-Aufstiege</h2><div class="group">${S.ranks.map((r) => html`<div class="li" style="cursor:default">${raw(emblem(Math.min(5, Math.floor(r.to / 3)), r.to % 3, 34))}<div class="meta"><div class="name">${MUSCLES[r.m]}</div><div class="sub">Von ${stepLabel(r.from)} auf ${stepLabel(r.to)}</div></div></div>`)}</div>` : ''}
@@ -422,10 +400,10 @@ export function monthPage(el, ym, go) {
       <div class="li" style="cursor:default"><div class="meta"><div class="name">Meiste Sätze</div><div class="sub">${S.muscles.map(([m, k]) => `${MUSCLES[m]} (${k})`).join(', ') || '–'}</div></div></div>
       ${S.fav ? html`<div class="li" style="cursor:default"><div class="meta"><div class="name">Häufigste Übung</div><div class="sub">${S.fav.name}, ${S.fav.sets} ${S.fav.sets === 1 ? 'Satz' : 'Sätze'}</div></div></div>` : ''}
       <div class="li" style="cursor:default"><div class="meta"><div class="name">Ghost geschlagen</div><div class="sub">${n0(S.ghosts)} Sätze stärker als beim letzten Mal</div></div></div>
-    </div>` : html`<div class="card muted small">Kein Training in diesem Monat.</div>`}
+    </div>` : S.total ? '' : html`<div class="card muted small">Kein Training in diesem Monat.</div>`}
     ${mod('food') && S.foodDays ? html`<h2>Ernährung</h2><div class="stats"><div><b>${n0(S.avgKcal)}</b><span>kcal am Tag im Schnitt</span></div><div><b>${S.proteinDays}/${S.foodDays}</b><span>Tage mit Protein-Ziel</span></div><div><b>${S.kcalDays}/${S.foodDays}</b><span>Tage im Kalorienziel</span></div></div>` : ''}
     ${S.weight ? html`<h2>Gewicht</h2><div class="card row between"><b>${fmt(S.weight.from, 1)} auf ${fmt(S.weight.to, 1)} kg</b><span class="muted">${signed(S.weight.diff)} kg</span></div>` : ''}
-    ${S.workouts ? html`<button class="btn primary metal block mt" id="mo-share">${raw(ICO.share)} Teilen</button><p class="dim tiny center" style="margin-top:10px">Das Bild enthält kein Körpergewicht und keine Ernährung.</p>` : ''}`;
+    ${S.total ? html`<button class="btn primary block mt" id="mo-share">${raw(ICO.share)} Teilen</button><p class="dim tiny center" style="margin-top:10px">Das Bild enthält kein Körpergewicht und keine Ernährung.</p>` : ''}`;
   $('#mo-back').onclick = () => (history.length > 1 ? history.back() : go('/rewards'));
   const turn = (x) => { history.replaceState(null, '', '#/month/' + ymShift(ym, x)); monthPage(el, ymShift(ym, x), go); };
   $('#mo-prev').onclick = () => { if (ym > first) turn(-1); };
@@ -442,21 +420,22 @@ async function shareMonth(S) {
   const sans = '-apple-system, system-ui, sans-serif';
   // Langer Text wird kleiner, bis er passt
   const text = (t, x, y, weight, px, fam, color, max = 940) => { let s = px; do { ctx.font = `${weight} ${s}px ${fam}`; s -= 2; } while (ctx.measureText(t).width > max && s > 18); ctx.fillStyle = color; ctx.fillText(t, x, y); };
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = shareBg(); ctx.fillRect(0, 0, W, H);
   const g = ctx.createRadialGradient(W * 0.8, 200, 0, W * 0.8, 200, 1100); g.addColorStop(0, acc + '33'); g.addColorStop(1, '#00000000');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center';
-  text('GAINS', W / 2, 200, 800, 84, 'Archivo, sans-serif', '#ededef');
+  text('Zenit', W / 2, 200, 800, 84, 'Archivo, sans-serif', '#ededef');
   text(`${S.label}${S.running ? ' bisher' : ''}`, W / 2, 285, 600, 46, sans, acc);
-  text(String(S.workouts), W / 2, 590, 800, 280, 'Archivo, sans-serif', '#ffffff');
-  text(S.workouts === 1 ? 'Training' : 'Trainings', W / 2, 670, 600, 48, sans, '#8b8b91');
-  [[hours(S.minutes), 'im Gym'], [fmt(S.tons, 1), 'Tonnen bewegt'], [String(S.prCount), S.prCount === 1 ? 'Rekord' : 'Rekorde']].forEach(([v, l], i) => { const x = 200 + i * 340; text(v, x, 860, 800, 84, 'Archivo, sans-serif', '#ededef', 310); text(l, x, 915, 500, 34, sans, '#8b8b91', 310); });
+  text(String(S.total), W / 2, 590, 800, 280, 'Archivo, sans-serif', '#ffffff');
+  text(S.total === 1 ? 'Einheit' : 'Einheiten', W / 2, 670, 600, 48, sans, '#8b8b91');
+  (S.runs ? [[fmt(S.km, 0), 'km gelaufen'], S.workouts ? [fmt(S.tons, 1), 'Tonnen bewegt'] : [hours(S.runMin), 'unterwegs'], [String(S.prCount + S.runPrs.length), S.prCount + S.runPrs.length === 1 ? 'Rekord' : 'Rekorde']] : [[hours(S.minutes), 'im Gym'], [fmt(S.tons, 1), 'Tonnen bewegt'], [String(S.prCount), S.prCount === 1 ? 'Rekord' : 'Rekorde']]).forEach(([v, l], i) => { const x = 200 + i * 340; text(v, x, 860, 800, 84, 'Archivo, sans-serif', '#ededef', 310); text(l, x, 915, 500, 34, sans, '#8b8b91', 310); });
   let y = 1070;
   const list = (title, rows) => { if (!rows.length) return; text(title, W / 2, y, 700, 40, sans, '#8b8b91'); y += 78; for (const [a, b] of rows) { ctx.textAlign = 'left'; text(a, 100, y, 600, 42, sans, '#ededef', 620); ctx.textAlign = 'right'; text(b, W - 100, y, 700, 42, sans, acc, 270); ctx.textAlign = 'center'; y += 74; } y += 46; };
+  list('Lauf-Bestzeiten', S.runPrs.slice(0, 2).map((p) => [distName(p.d), fmtTime(p.to)]));
   list('Stärkste Rekorde', S.prs.slice(0, 3).map((p) => [p.name, `+${fmt(p.gain, 1)} kg`]));
   list('Rang-Aufstiege', S.ranks.slice(0, 3).map((r) => [MUSCLES[r.m], stepLabel(r.to)]));
-  text('Trainiert mit GAINS', W / 2, 1830, 500, 32, sans, '#6b6b72');
-  await shareCanvas(cv, `GAINS-${S.ym}.png`, `GAINS ${S.label}`);
+  text('Trainiert mit Zenit', W / 2, 1830, 500, 32, sans, '#6b6b72');
+  await shareCanvas(cv, `Zenit-${S.ym}.png`, `Zenit ${S.label}`);
 }
 // Beim ersten Öffnen im neuen Monat: kurzer Rückblick auf den letzten
 async function monthRecap(go) {
@@ -464,11 +443,11 @@ async function monthRecap(go) {
   if (seen >= last) return false;
   state.game.month = last; save();
   const S = monthStats(last);
-  if (!S.workouts) return false;
+  if (!S.total) return false;
   const cell = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
-  const r = await overlay(`<div class="k">${S.label.toUpperCase()} IM RÜCKBLICK</div><div class="h">${S.workouts} ${S.workouts === 1 ? 'Training' : 'Trainings'}</div>
+  const r = await overlay(`<div class="k">${S.label.toUpperCase()} IM RÜCKBLICK</div><div class="h">${S.total} ${S.total === 1 ? 'Einheit' : 'Einheiten'}</div>
     <div class="p">${S.prs[0] ? `Dein stärkster Fortschritt: <b>${esc(S.prs[0].name)}</b>, +${fmt(S.prs[0].gain, 1)} kg.` : 'Neuer Monat, neue Rekorde.'}</div>
-    <div class="recap">${cell(hours(S.minutes), 'im Gym')}${cell(fmt(S.tons, 1), 'Tonnen')}${cell(S.prCount, S.prCount === 1 ? 'Rekord' : 'Rekorde')}${cell(S.ghosts, 'Ghost besiegt')}${S.ranks.length ? cell(S.ranks.length, S.ranks.length === 1 ? 'Rang-Aufstieg' : 'Rang-Aufstiege') : ''}${mod('food') && S.foodDays ? cell(S.proteinDays, 'Protein-Tage') : ''}</div>`,
+    <div class="recap">${S.runs ? cell(fmt(S.km, 1), 'km gelaufen') : ''}${S.workouts ? cell(hours(S.minutes), 'im Gym') + cell(fmt(S.tons, 1), 'Tonnen') + cell(S.prCount, S.prCount === 1 ? 'Rekord' : 'Rekorde') + cell(S.ghosts, 'Ghost besiegt') : ''}${S.ranks.length ? cell(S.ranks.length, S.ranks.length === 1 ? 'Rang-Aufstieg' : 'Rang-Aufstiege') : ''}${mod('food') && S.foodDays ? cell(S.proteinDays, 'Protein-Tage') : ''}</div>`,
     ['Ganzen Monat ansehen', 'Weiter']);
   if (r === 0) { go('/month/' + last); return true; }
   return false;

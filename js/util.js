@@ -1,3 +1,4 @@
+import { LOC, lang } from './i18n.js';
 // Kleine Helfer für DOM, Formatierung und Datum
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -33,7 +34,7 @@ export const num = (v) => {
 export const fmt = (n, d = 1) => {
   if (n == null || !Number.isFinite(n)) return '–';
   const r = Math.round(n * 10 ** d) / 10 ** d;
-  return r.toLocaleString('de-DE', { maximumFractionDigits: d });
+  return r.toLocaleString(LOC(), { maximumFractionDigits: d });
 };
 export const fmtKg = (n) => (n == null ? '–' : fmt(n, 2) + ' kg');
 
@@ -48,6 +49,7 @@ const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 export const fmtDate = (ts, withWd = true) => {
   const d = new Date(ts);
+  if (lang() === 'en') return d.toLocaleDateString('en-GB', { ...(withWd ? { weekday: 'short' } : {}), day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }).replace(/^(\w{3}) /, '$1, ').replace(/^(\w{3}), (?=\d{4}$)/, '$1 ');
   return `${withWd ? WD[d.getDay()] + ', ' : ''}${d.getDate()}. ${MON[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`;
 };
 export const fmtDayKey = (k) => {
@@ -79,6 +81,9 @@ export const weekStart = (ts) => {
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
+// Feld nach dem Öffnen eines Bogens anwählen. Tippt jemand schon woanders, bleibt der Cursor dort.
+export const focusSoon = (el, ms = 260) => setTimeout(() => { const a = document.activeElement; const top = [...document.querySelectorAll('.sheet-wrap')].at(-1); if (el && el.isConnected && (!top || top.contains(el)) && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) el.focus(); }, ms);
+
 let toastTimer;
 export function toast(msg, ms = 2200) {
   const el = $('#toast');
@@ -88,15 +93,19 @@ export function toast(msg, ms = 2200) {
   toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
+// Solange ein Bogen oder die Einrichtung offen ist, sind die Seite dahinter und ihre Knöpfe gesperrt
+export const lockPage = () => { const a = document.getElementById('app'); if (a) a.inert = !!document.querySelector('.onb:not(.bye), .sheet-wrap:not(.bye)'); };
 // Bottom-Sheet / Modal. content: html-Raw. Gibt Element zurück; onClose optional
 export function sheet(content, { full = false, onClose } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'sheet-wrap';
   wrap.innerHTML = `<div class="sheet-bg"></div><div class="sheet ${full ? 'full' : ''}">${full ? '' : '<div class="grip"></div>'}${content}</div>`;
   document.body.appendChild(wrap);
-  requestAnimationFrame(() => wrap.classList.add('open'));
+  lockPage(); requestAnimationFrame(() => wrap.classList.add('open'));
+  let closed = false; // onClose darf die Seite neu zeichnen, und die schließt wieder alle Bögen
   const close = () => {
-    wrap.classList.remove('open');
+    if (closed) return; closed = true;
+    wrap.classList.remove('open'); wrap.classList.add('bye'); lockPage();
     setTimeout(() => wrap.remove(), 250);
     onClose && onClose();
   };
@@ -141,8 +150,8 @@ export function lineChart(pts, { h = 150, unit = '', color = 'currentColor' } = 
     <path d="${area}" fill="url(#${gid})"/>
     <path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     ${pts.length <= 40 ? pts.map((p) => `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="2.8" fill="${color}"/>`).join('') : ''}
-    <text x="${pl}" y="${H - 6}" class="ax">${d0.getDate()}.${d0.getMonth() + 1}.</text>
-    <text x="${W - pr}" y="${H - 6}" text-anchor="end" class="ax">${d1.getDate()}.${d1.getMonth() + 1}.</text>
+    <text x="${pl}" y="${H - 6}" class="ax">${lang() === 'en' ? fmtDate(d0, false) : `${d0.getDate()}.${d0.getMonth() + 1}.`}</text>
+    <text x="${W - pr}" y="${H - 6}" text-anchor="end" class="ax">${lang() === 'en' ? fmtDate(d1, false) : `${d1.getDate()}.${d1.getMonth() + 1}.`}</text>
   </svg>${unit ? `<div class="chart-unit">${esc(unit)}</div>` : ''}`;
 }
 

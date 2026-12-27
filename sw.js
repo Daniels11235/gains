@@ -1,10 +1,12 @@
 // Service Worker: App offline verfügbar machen
-const VERSION = 'gains-v1';
+const VERSION = 'gains-v2';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/util.js', 'js/store.js', 'js/data.js', 'js/strength.js', 'js/body.js',
   'js/train.js', 'js/exlib.js', 'js/progress.js', 'js/food.js', 'js/notify.js', 'js/exdata.js', 'js/exfig.js',
-  'data/exercises.json', 'vendor/zxing.min.js', 'vendor/motion.js', 'vendor/confetti.js', 'js/fx.js', 'js/onboarding.js', 'js/theme.js', 'js/game.js', 'js/rewards.js', 'js/meals.js', 'js/privacy.js', 'js/templates.js', 'js/goals.js', 'js/planner.js', 'js/nutrition.js', 'js/backup.js', 'js/month.js',
+  'data/exercises.json', 'vendor/zxing.min.js', 'vendor/motion.js', 'vendor/confetti.js', 'js/fx.js', 'js/onboarding.js', 'js/theme.js', 'js/game.js', 'js/rewards.js', 'js/meals.js', 'js/privacy.js', 'js/templates.js', 'js/goals.js', 'js/planner.js', 'js/plantext.js', 'js/planimport.js', 'js/plancheck.js', 'js/coach.js', 'js/guide.js', 'js/i18n.js', 'js/lang/en.js', 'js/health.js', 'js/healthui.js', 'js/nutrition.js', 'js/backup.js', 'js/month.js',
+  'js/today.js', 'js/recovery.js', 'js/formats.js', 'js/activity.js', 'js/run.js', 'js/runplan.js', 'js/runui.js',
+  'js/ui.js', 'js/icons.js', 'js/hero.js', 'js/trend.js', 'js/add.js', 'js/native.js', 'js/snapshot.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'img/body.jpg', 'fonts/archivo-wdth.woff2',
 ];
 

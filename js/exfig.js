@@ -1,4 +1,4 @@
-// GAINS Übungsfigur v2: glatte Studio-Figur (Xbot-Modell), Bewegung per IK aus den Keyframes,
+// Zenit Übungsfigur v2: glatte Studio-Figur (Xbot-Modell), Bewegung per IK aus den Keyframes,
 // nur die Hauptmuskeln glühen weich in der Akzentfarbe. Weniger ist mehr.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -195,7 +195,8 @@ function bgTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 320;
   const g = c.getContext('2d');
   const r = g.createRadialGradient(128, 120, 0, 128, 140, 230);
-  r.addColorStop(0, '#1c1d21'); r.addColorStop(0.6, '#08080a'); r.addColorStop(1, '#000');
+  const [c0, c1, c2] = ({ navy: ['#1c2a55', '#0d1734', '#0a1229'], klar: ['#1d222e', '#10141d', '#0b0e15'] })[document.documentElement.dataset.tone] || ['#1c1d21', '#08080a', '#000'];
+  r.addColorStop(0, c0); r.addColorStop(0.6, c1); r.addColorStop(1, c2);
   g.fillStyle = r; g.fillRect(0, 0, 256, 320);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }

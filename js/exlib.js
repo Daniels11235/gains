@@ -1,4 +1,6 @@
 // Übungsbibliothek, Detailseite, Auswahl-Dialog, eigene Übungen
+import { SEP } from './i18n.js';
+import { accentId } from './game.js';
 import { state, save, currentBW } from './store.js';
 import { allExercises, getEx, exImg, MUSCLES, GROUPS, EQUIP, CATS, exCfg, exDefaults, sessionsFor, bestE1rm, perHand, reindex } from './data.js';
 import { canDo, isFav, toggleFav } from './planner.js';
@@ -11,13 +13,13 @@ const SEARCH_ICON = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><
 const BACK_ICON = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
 
 // 3D-Figur: Glühfarbe passend zur Akzentfarbe (immer auf dunkler Bühne)
-export const GLOW = { saphir: '#6f97ff', platin: '#e8eaf0', gold: '#e9bd5c', kupfer: '#e79c7c', jade: '#6fd1ac', amethyst: '#b99af0', rubin: '#ff7d91', prisma: '#d8ccff', smaragd: '#5fd48d', eis: '#a9dcef', magma: '#ff9a55', rose: '#f3b3c1', neon: '#cdf53f', lagune: '#4fd6d3', aurora: '#8fd0ff' };
+export const GLOW = { klar: '#9db8ff', sonne: '#ffbe6b', saphir: '#6f97ff', platin: '#e8eaf0', gold: '#e9bd5c', kupfer: '#e79c7c', jade: '#6fd1ac', amethyst: '#b99af0', rubin: '#ff7d91', prisma: '#d8ccff', smaragd: '#5fd48d', eis: '#a9dcef', magma: '#ff9a55', rose: '#f3b3c1', neon: '#cdf53f', lagune: '#4fd6d3', aurora: '#8fd0ff' };
 export function figBlock(key) {
   return `<div class="fig3d" data-fig="${key}"><div class="fig-load">3D-Figur lädt …</div><div class="fig-hint">Ziehen zum Drehen</div></div>`;
 }
 export function bindFig(root) {
   const box = root.querySelector('.fig3d'); if (!box) return;
-  import('./exfig.js').then(({ mountFigure }) => mountFigure(box, box.dataset.fig, GLOW[state.game?.accent] || GLOW.saphir))
+  import('./exfig.js').then(({ mountFigure }) => mountFigure(box, box.dataset.fig, GLOW[accentId()] || GLOW.klar))
     .then(() => box.classList.add('ready'))
     .catch((err) => { console.warn(err); box.querySelector('.fig-load').textContent = '3D-Figur konnte nicht laden'; });
 }
@@ -105,7 +107,7 @@ const exRow = (e) => html`<div class="li has-thumb" data-id="${e.id}">${raw(thum
 
 export function library(el) {
   el.innerHTML = html`
-    <div class="top"><h1>Übungen</h1><button class="btn small" id="new-ex">Eigene Übung</button></div>
+    <div class="top"><button class="iconbtn" data-back="/train" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Übungen</h1><button class="btn small" id="new-ex">Eigene Übung</button></div>
     <p class="page-sub" id="cnt"></p>
     ${filterBar(filt)}
     <div class="chips" style="margin-top:8px"><button class="chip ${filt.strOnly ? '' : 'on'}" id="stronly">Auch Dehnen und Cardio</button></div>
@@ -160,7 +162,7 @@ export function detail(el, id) {
       <div class="li"><div class="meta"><div class="name">Steigerung</div></div><div class="end">${fmt(cfg.inc, 2)} kg${perHand(e) ? ' pro Hantel' : ''}</div></div>
       <div class="li"><div class="meta"><div class="name">Pause</div></div><div class="end">${cfg.rest} s</div></div>
     </div>
-    <p class="dim small" style="margin:0 4px">Sobald du in jedem Satz ${cfg.rmax} Wiederholungen schaffst, schlägt GAINS mehr Gewicht vor.</p>
+    <p class="dim small" style="margin:0 4px">Sobald du in jedem Satz ${cfg.rmax} Wiederholungen schaffst, schlägt Zenit mehr Gewicht vor.</p>
 
     ${sess.length ? html`<h2>Verlauf</h2><div class="group">${sess.slice(0, 12).map((s) => html`
       <div class="li" style="cursor:default"><div class="meta"><div class="name">${fmtDate(s.date)}</div><div class="sub">${s.wname || ''}</div>
@@ -197,7 +199,7 @@ export function editCfg(id, after) {
       <div class="field grow"><label>Wdh. max</label><input class="inp" id="c-max" inputmode="numeric" value="${cfg.rmax}"></div>
     </div>
     <div class="row gap">
-      <div class="field grow"><label>Steigerung kg</label><input class="inp" id="c-inc" inputmode="decimal" value="${String(cfg.inc).replace('.', ',')}"></div>
+      <div class="field grow"><label>Steigerung kg</label><input class="inp" id="c-inc" inputmode="decimal" value="${String(cfg.inc).replace('.', SEP())}"></div>
       <div class="field grow"><label>Pause (s)</label><input class="inp" id="c-rest" inputmode="numeric" value="${cfg.rest}"></div>
     </div>
     <button class="btn primary block" id="c-ok">Speichern</button></div>`);

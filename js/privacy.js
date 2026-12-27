@@ -1,7 +1,7 @@
 // Privatsphäre: alles bleibt auf dem Gerät. Hier: verschlüsseltes Backup (AES-GCM, Schlüssel aus Passwort),
 // App-Sperre mit PIN, Schnappschüsse vor Updates und Module zum Ein- und Ausschalten.
 import { state, save, listSnapshots, restoreSnapshot } from './store.js';
-import { $, $$, html, raw, toast, sheet, confirmSheet, fmtDate } from './util.js';
+import { $, $$, html, raw, toast, sheet, confirmSheet, fmtDate, focusSoon } from './util.js';
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -18,7 +18,7 @@ export async function encrypt(text, pass) {
   // In Stücken kodieren, sonst sprengt String.fromCharCode bei großen Backups den Stack
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(text)));
   let bin = ''; for (let i = 0; i < ct.length; i += 0x8000) bin += String.fromCharCode(...ct.subarray(i, i + 0x8000));
-  return { app: 'GAINS', enc: 'AES-GCM-256 / PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), data: btoa(bin) };
+  return { app: 'Zenit', enc: 'AES-GCM-256 / PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), data: btoa(bin) };
 }
 export async function decrypt(obj, pass) {
   const key = await keyFrom(pass, unb64(obj.salt));
@@ -35,7 +35,7 @@ export function askPassword(title, { confirm = false, hint = '' } = {}) {
       <div class="field mt"><input class="inp" type="password" id="pw1" placeholder="Passwort" autocomplete="new-password"></div>
       ${confirm ? html`<div class="field"><input class="inp" type="password" id="pw2" placeholder="Passwort wiederholen" autocomplete="new-password"></div>` : ''}
       <button class="btn primary block" id="pw-ok">OK</button></div>`, { onClose: () => { if (!done) resolve(null); } });
-    setTimeout(() => $('#pw1', s).focus(), 250);
+    focusSoon($('#pw1', s), 250);
     $('#pw-ok', s).onclick = () => {
       const a = $('#pw1', s).value;
       if (a.length < 6) { toast('Mindestens 6 Zeichen'); return; }
@@ -85,7 +85,7 @@ function showLock() {
   document.documentElement.classList.add('locked');
   const o = document.createElement('div');
   o.id = 'lock';
-  o.innerHTML = `<div class="lock-in"><div class="onb-logo" style="font-size:44px;margin:0 0 6px">GAINS</div><div class="muted">PIN eingeben</div>${pinPad('lk')}
+  o.innerHTML = `<div class="lock-in"><div class="onb-logo" style="font-size:44px;margin:0 0 6px">Zenit</div><div class="muted">PIN eingeben</div>${pinPad('lk')}
     <button class="lock-forgot" id="lk-forgot">PIN vergessen?</button></div>`;
   document.body.appendChild(o);
   let tries = 0;
@@ -96,10 +96,10 @@ function showLock() {
       setTimeout(() => o.remove(), 300);
     } else { tries++; bad(); if (tries >= 3) toast('Falsche PIN'); }
   });
-  $('#lk-forgot', o).onclick = () => toast('Ohne PIN kommt niemand an die Daten, auch nicht GAINS. Einziger Weg: App vom Home-Bildschirm löschen und ein Backup importieren.', 6000);
+  $('#lk-forgot', o).onclick = () => toast('Ohne PIN kommt niemand an die Daten, auch nicht Zenit. Einziger Weg: App vom Home-Bildschirm löschen und ein Backup importieren.', 6000);
 }
 export function setPinSheet(after) {
-  const s = sheet(html`<div class="pad center"><h3 id="pin-t">Neue PIN</h3><p class="muted small" id="pin-s">4 Ziffern. Fragt GAINS beim Öffnen und nach einer Minute im Hintergrund.</p>${raw(pinPad('np'))}</div>`);
+  const s = sheet(html`<div class="pad center"><h3 id="pin-t">Neue PIN</h3><p class="muted small" id="pin-s">4 Ziffern. Fragt Zenit beim Öffnen und nach einer Minute im Hintergrund.</p>${raw(pinPad('np'))}</div>`);
   let first = null;
   readPin(s, 'np', async (pin, bad) => {
     if (!first) { first = pin; $('#pin-t', s).textContent = 'PIN wiederholen'; return; }
@@ -115,7 +115,7 @@ export function clearPin() { state.settings.lock = null; save(); try { localStor
 // ---------- Schnappschüsse ----------
 export async function snapshotsSheet(after) {
   const list = await listSnapshots();
-  const s = sheet(html`<div class="pad"><h3>Frühere Stände</h3><p class="muted small">Vor größeren Updates und vor jedem Einspielen eines Backups legt GAINS eine Kopie auf dem iPhone ab. Sie ersetzt kein Backup: Löschst du die App, ist auch die Kopie weg.</p>
+  const s = sheet(html`<div class="pad"><h3>Frühere Stände</h3><p class="muted small">Vor größeren Updates und vor jedem Einspielen eines Backups legt Zenit eine Kopie auf dem iPhone ab. Sie ersetzt kein Backup: Löschst du die App, ist auch die Kopie weg.</p>
     ${list.length ? html`<div class="group" style="background:var(--graphite)">${list.map((x, i) => html`<div class="li" data-snap="${i}"><div class="meta"><div class="name">Stand vom ${fmtDate(x.at)}</div><div class="sub">${x.n} ${x.n === 1 ? 'Training' : 'Trainings'}, ${x.why === 'import' ? 'vor dem Einspielen' : 'vor einem Update'}</div></div><span class="btn small">Zurückholen</span></div>`)}</div>`
       : html`<div class="empty small">Noch keine Schnappschüsse.</div>`}</div>`);
   $$('[data-snap]', s).forEach((r) => r.onclick = async () => {
@@ -125,7 +125,7 @@ export async function snapshotsSheet(after) {
 }
 
 // ---------- Module ----------
-export const MODS = [['train', 'Training', 'Pläne, Live-Training, Übungen, Fortschritt'], ['food', 'Ernährung', 'Kalorien, Barcode, Mahlzeiten-Ideen'], ['game', 'Level & Belohnungen', 'XP, Quests, Combo, Ränge, Feiern']];
+export const MODS = [['train', 'Kraft', 'Pläne, Live-Training, Übungen, Fortschritt'], ['run', 'Laufen', 'Import, Laufplan, Auswertung'], ['food', 'Ernährung', 'Kalorien, Barcode, Mahlzeiten-Ideen'], ['day', 'Alltag', 'Tages-Check, Gewohnheiten, Tagesform'], ['game', 'Level & Belohnungen', 'XP, Quests, Combo, Ränge, Feiern']];
 export const mod = (k) => ((state.settings.mod || {})[k] !== false);
 export function applyMods() {
   for (const [k] of MODS) document.body.classList.toggle('mod-no-' + k, !mod(k));

@@ -1,4 +1,5 @@
 // Backup: sichern über das Teilen-Menü (z. B. iCloud Drive), einspielen mit Vorschau, Erinnerung in der App.
+import { LOC, SEP } from './i18n.js';
 import { state, save, buildBackup, shareBackup, readBackup, applyBackup } from './store.js';
 import { encrypt, decrypt, askPassword } from './privacy.js';
 import { $, $$, html, raw, toast, sheet, fmtDate, keyToDate } from './util.js';
@@ -14,14 +15,15 @@ export function backupStatus(now = Date.now()) {
   const b = state.backup || {}, last = b.last || 0;
   const W = real().filter((w) => (w.end || w.start) > last);
   const food = Object.keys(state.food.log).filter((k) => state.food.log[k].length && keyToDate(k).getTime() + DAY > last);
-  const news = W.length + food.length;
-  const firsts = [...W.map((w) => w.start), ...food.map((k) => keyToDate(k).getTime())];
+  const runs = (state.activities || []).filter((a) => a.start > last), days2 = Object.keys(state.day || {}).filter((k) => keyToDate(k).getTime() + DAY > last);
+  const news = W.length + food.length + runs.length + days2.length;
+  const firsts = [...W.map((w) => w.start), ...runs.map((a) => a.start), ...days2.map((k) => keyToDate(k).getTime()), ...food.map((k) => keyToDate(k).getTime())];
   const ref = last || (firsts.length ? Math.min(...firsts) : now); // noch nie gesichert: ab dem ersten Eintrag zählen
   const days = Math.floor((now - ref) / DAY);
   const every = b.every ?? 7;
   // Nach den ersten drei Trainings lohnt sich das erste Backup schon vor Ablauf der Frist
-  const due = every > 0 && news > 0 && (b.snooze || 0) <= now && (days >= every || (!last && W.length >= 3));
-  return { last, days, news, workouts: W.length, foodDays: food.length, every, due };
+  const due = every > 0 && news > 0 && (b.snooze || 0) <= now && (days >= every || (!last && W.length + runs.length >= 3));
+  return { last, days, news, workouts: W.length, foodDays: food.length, runs: runs.length, every, due };
 }
 export function backupLabel(now = Date.now()) {
   const s = backupStatus(now);
@@ -33,7 +35,8 @@ export function backupLabel(now = Date.now()) {
 export function backupCard() {
   const s = backupStatus();
   if (!s.due) return '';
-  const what = [s.workouts ? n(s.workouts, 'Training', 'Trainings') : '', s.foodDays ? n(s.foodDays, 'Tag Ernährung', 'Tage Ernährung') : ''].filter(Boolean).join(' und ');
+  const parts = [s.workouts ? n(s.workouts, 'Training', 'Trainings') : '', s.runs ? n(s.runs, 'Lauf', 'Läufe') : '', s.foodDays ? n(s.foodDays, 'Tag Ernährung', 'Tage Ernährung') : ''].filter(Boolean);
+  const what = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)}` : parts[0] || n(s.news, 'neuer Eintrag', 'neue Einträge');
   return html`<div class="card bk-card" id="bk-card"><b>Zeit für ein Backup</b>
     <p class="muted small">${what} ${s.news === 1 ? 'liegt' : 'liegen'} nur auf diesem iPhone. ${s.last ? `Dein letztes Backup ist ${n(s.days, 'Tag', 'Tage')} alt.` : 'Du hast noch nie gesichert.'}</p>
     <div class="row gap"><button class="btn primary small grow" id="bk-now">Jetzt sichern</button><button class="btn small" id="bk-later">Später</button></div></div>`;
@@ -50,16 +53,16 @@ export function bindBackupCard(root, after) {
 export function backupSheet(after) {
   let mode = (state.backup || {}).enc === false ? 'plain' : 'enc', file = null, run = 0;
   const s = sheet(html`<div class="pad"><h3>Backup sichern</h3>
-    <p class="muted small">Enthält alles: Trainings, Pläne, Ernährung, Gewicht und Fotos.</p>
+    <p class="muted small">Enthält alles: Trainings, Läufe, Pläne, Ernährung, Alltag, Gewicht und Fotos.</p>
     <div class="seg" id="bx-mode"><button data-v="enc">Mit Passwort</button><button data-v="plain">Ohne Passwort</button></div>
     <div id="bx-body" class="mt"></div></div>`, { onClose: () => { run++; after && after(); } });
   const body = $('#bx-body', s);
-  const size = () => (file.size > 1e6 ? `${(file.size / 1e6).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(file.size / 1e3))} KB`);
+  const size = () => (file.size > 1e6 ? `${(file.size / 1e6).toFixed(1).replace('.', SEP())} MB` : `${Math.max(1, Math.round(file.size / 1e3))} KB`);
 
   const ready = () => {
     body.innerHTML = String(html`<div class="tip up" style="margin:0 0 14px"><span><b>Datei ist fertig</b> (${size()}). Tipp auf Sichern, dann auf <b>In Dateien sichern</b> und wähl einen Ordner in <b>iCloud Drive</b>.</span></div>
       <button class="btn primary block" id="bx-go">Sichern</button>
-      <p class="dim tiny mt" id="bx-msg" role="status">${mode === 'enc' ? 'Ohne dein Passwort kann niemand die Datei öffnen, auch GAINS nicht. Merk es dir gut.' : 'Ohne Passwort kann jeder die Datei lesen, der an sie herankommt, auch deine Fotos.'}</p>`);
+      <p class="dim tiny mt" id="bx-msg" role="status">${mode === 'enc' ? 'Ohne dein Passwort kann niemand die Datei öffnen, auch Zenit nicht. Merk es dir gut.' : 'Ohne Passwort kann jeder die Datei lesen, der an sie herankommt, auch deine Fotos.'}</p>`);
     $('#bx-go', body).onclick = async () => {
       let r;
       try { r = await shareBackup(file); } catch { $('#bx-msg', body).textContent = 'Das hat nicht geklappt. Bitte probier es noch einmal.'; return; }
@@ -111,11 +114,12 @@ export async function restoreFlow(file, after) {
     });
   } catch (e) { toast(e.message, 3500); return; }
   const i = bk.info, ids = new Set(bk.state.workouts.map((w) => w.id));
-  const lost = real().filter((w) => !ids.has(w.id));
+  const lost = real().filter((w) => !ids.has(w.id)), rids = new Set((bk.state.activities || []).map((a) => a.id)), lostR = state.activities.filter((a) => !rids.has(a.id));
   const s = sheet(html`<div class="pad"><h3>Backup einspielen?</h3>
-    <p class="muted small">${i.exported ? `Gesichert am ${fmtDate(i.exported)}, ${new Date(i.exported).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr.` : 'Ohne Datum.'}</p>
-    <div class="stats" style="background:var(--graphite)"><div><b>${i.workouts}</b><span>${i.workouts === 1 ? 'Training' : 'Trainings'}</span></div><div><b>${i.plans}</b><span>${i.plans === 1 ? 'Plan' : 'Pläne'}</span></div><div><b>${i.foodDays}</b><span>${i.foodDays === 1 ? 'Tag Ernährung' : 'Tage Ernährung'}</span></div></div>
+    <p class="muted small">${i.exported ? `Gesichert am ${fmtDate(i.exported)}, ${new Date(i.exported).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })} Uhr.` : 'Ohne Datum.'}</p>
+    <div class="stats" style="background:var(--graphite)"><div><b>${i.workouts}</b><span>${i.workouts === 1 ? 'Training' : 'Trainings'}</span></div><div><b>${i.runs}</b><span>${i.runs === 1 ? 'Lauf' : 'Läufe'}</span></div><div><b>${i.foodDays}</b><span>${i.foodDays === 1 ? 'Tag Ernährung' : 'Tage Ernährung'}</span></div></div>
     ${lost.length ? html`<div class="tip down" style="margin:14px 0 0"><span><b>Achtung:</b> ${n(lost.length, 'Training auf diesem iPhone fehlt', 'Trainings auf diesem iPhone fehlen')} im Backup, zuletzt vom ${fmtDate(lost.at(-1).start)}.</span></div>` : ''}
+    ${lostR.length ? html`<div class="tip down" style="margin:14px 0 0"><span><b>Achtung:</b> ${n(lostR.length, 'Lauf auf diesem iPhone fehlt', 'Läufe auf diesem iPhone fehlen')} im Backup.</span></div>` : ''}
     <p class="dim small mt">Das Backup ersetzt die Daten auf diesem iPhone. Dein jetziger Stand bleibt unter „Frühere Stände“ erhalten.</p>
     <button class="btn primary block mt" id="rs-ok">Daten ersetzen</button>
     <button class="btn ghost block" data-close>Abbrechen</button></div>`);

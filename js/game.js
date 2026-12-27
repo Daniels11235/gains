@@ -1,12 +1,16 @@
 // Spielmechanik: XP, Level, Muskel-Ränge, Rhythmus-Serie, Wochen-Quests, Ghost-Duell, Erfolge, Freischaltungen.
-// Idee: Andere Apps belohnen, dass du da warst. GAINS belohnt, dass du stärker wirst – genau da, wo du schwach bist.
+// Idee: Andere Apps belohnen, dass du da warst. Zenit belohnt, dass du stärker wirst – genau da, wo du schwach bist.
 // Alles wird aus dem Verlauf berechnet (rückwirkend), gespeichert wird nur, was schon gefeiert wurde.
+import { LOC } from './i18n.js';
 import { state, save, currentBW } from './store.js';
 import { getEx, e1rm, setLoad, bwFactor, exCfg, perHand, nameKey, MUSCLES, GROUPS, sessionsFor } from './data.js';
 import { muscleStrength, STRENGTH_MUSCLES } from './strength.js';
 import { weekStart, todayKey } from './util.js';
 import { mod } from './privacy.js';
 import { sumVals, goalFor } from './nutrition.js';
+import { typeOf, DISTS } from './activity.js';
+import { pausedWeek, checked } from './recovery.js';
+import { weekOf } from './runplan.js';
 
 const DAY = 864e5, WEEK = 7 * DAY;
 
@@ -79,26 +83,28 @@ export const TITLE_LIST = TITLES;
 
 // ---------- Freischaltungen ----------
 export const ACCENTS = [
-  { id: 'saphir', n: 'Saphir', lvl: 1, sw: 'linear-gradient(135deg,#10286f,#4d7df0 45%,#17389a)' },
-  { id: 'platin', n: 'Platin', lvl: 1, sw: 'linear-gradient(135deg,#8e8e94,#f4f4f6 45%,#a3a3a9)' },
-  { id: 'gold', n: 'Gold', lvl: 3, sw: 'linear-gradient(135deg,#8a6a2a,#f6dc96 45%,#b88a3a)' },
-  { id: 'kupfer', n: 'Kupfer', lvl: 6, sw: 'linear-gradient(135deg,#7a3f2a,#f0b493 45%,#a95f43)' },
-  { id: 'smaragd', n: 'Smaragd', lvl: 8, sw: 'linear-gradient(135deg,#0a4a24,#6fe39a 45%,#14803f)' },
-  { id: 'jade', n: 'Jade', lvl: 10, sw: 'linear-gradient(135deg,#1f5e4b,#9be3c6 45%,#2f8a6c)' },
-  { id: 'eis', n: 'Eis', lvl: 12, sw: 'linear-gradient(135deg,#3c6f86,#d8f5ff 45%,#6fb4cf)' },
-  { id: 'amethyst', n: 'Amethyst', lvl: 15, sw: 'linear-gradient(135deg,#4b2c7a,#cdb2ff 45%,#6d47b0)' },
-  { id: 'magma', n: 'Magma', lvl: 18, sw: 'linear-gradient(135deg,#7a2206,#ffb061 45%,#d1480f)' },
-  { id: 'rubin', n: 'Rubin', lvl: 20, sw: 'linear-gradient(135deg,#6e1020,#ff8a9a 45%,#a51d33)' },
-  { id: 'rose', n: 'Roségold', lvl: 23, sw: 'linear-gradient(135deg,#7d3f52,#ffd3dc 45%,#c77d90)' },
+  { id: 'klar', n: 'Klar', lvl: 1, sw: 'linear-gradient(135deg,#ffffff 50%,#9db8ff 50%)' },
+  { id: 'sonne', n: 'Sonne', lvl: 1, sw: '#ffb454' },
+  { id: 'saphir', n: 'Saphir', lvl: 1, sw: '#2a50d8' },
+  { id: 'platin', n: 'Schwarz-Weiß', lvl: 1, sw: 'linear-gradient(135deg,#ffffff 50%,#1c1c1f 50%)' },
+  { id: 'gold', n: 'Gold', lvl: 3, sw: '#e2b44c' },
+  { id: 'kupfer', n: 'Kupfer', lvl: 6, sw: '#d88a6a' },
+  { id: 'smaragd', n: 'Smaragd', lvl: 8, sw: '#3fbe74' },
+  { id: 'jade', n: 'Jade', lvl: 10, sw: '#5fc29d' },
+  { id: 'eis', n: 'Eis', lvl: 12, sw: '#9fd3e6' },
+  { id: 'amethyst', n: 'Amethyst', lvl: 15, sw: '#a37de6' },
+  { id: 'magma', n: 'Magma', lvl: 18, sw: '#ec7a35' },
+  { id: 'rubin', n: 'Rubin', lvl: 20, sw: '#d23a50' },
+  { id: 'rose', n: 'Roségold', lvl: 23, sw: '#e6a5b4' },
   { id: 'prisma', n: 'Prisma', lvl: 25, sw: 'linear-gradient(135deg,#ffd6e8,#d6f0ff 33%,#e8ffd6 66%,#fff0c9)' },
-  { id: 'neon', n: 'Neon', lvl: 28, sw: 'linear-gradient(135deg,#4d6b00,#e4ff6b 45%,#9ccf00)' },
-  { id: 'lagune', n: 'Lagune', lvl: 34, sw: 'linear-gradient(135deg,#00494d,#6ff0ea 45%,#00878c)' },
+  { id: 'neon', n: 'Neon', lvl: 28, sw: '#c4ec2e' },
+  { id: 'lagune', n: 'Lagune', lvl: 34, sw: '#30b5b5' },
   { id: 'aurora', n: 'Aurora', lvl: 40, sw: 'linear-gradient(135deg,#4ff0b0,#4fa8ff 45%,#b06bff)' },
 ];
 export const SECRET_LVL = 30;
 
 // ---------- XP-Regeln ----------
-export const XP = { workout: 100, set: 5, setCap: 40, pr: 50, ghost: 10, protein: 40, kcal: 30, comboMul: 0.5, quest: 150, questAll: 200, perfectWeek: 150, rankStep: 60, achievement: 100, ach: [50, 100, 200] };
+export const XP = { workout: 100, set: 5, setCap: 40, pr: 50, ghost: 10, protein: 40, kcal: 30, comboMul: 0.5, quest: 150, questAll: 200, perfectWeek: 150, rankStep: 60, achievement: 100, act: 60, km: 8, kmCap: 200, runPr: 50, ach: [50, 100, 200] };
 
 // Tageswerte, gemessen am Ziel, das an diesem Tag galt
 export function dayFood(key) {
@@ -107,6 +113,13 @@ export function dayFood(key) {
   return { kcal: t.kcal, p: t.p, n: list.length, pHit: list.length > 0 && t.p >= g.p * 0.95, kHit: list.length > 0 && t.kcal >= g.kcal * 0.9 && t.kcal <= g.kcal * 1.1, pGoal: g.p };
 }
 export const weeklyTarget = () => Math.max(2, Math.min(6, state.profile.days || 3));
+// Wochenziel über alles: Krafttage plus Lauftage, je nachdem, was du nutzt
+export function weekGoal() {
+  const gym = mod('train') ? weeklyTarget() : 0, run = mod('run') ? (state.week.run || []).length : 0;
+  return { gym, run, all: gym + run || 2 };
+}
+// XP für Ausdauer: Grundwert plus Kilometer, andere Sportarten nach Zeit
+const actXP = (a) => (a.sport === 'run' ? XP.act + Math.min(XP.kmCap, Math.round(((a.dist || 0) / 1000) * XP.km)) : Math.min(120, 20 + Math.round((a.dur || 0) / 60)));
 
 // Satz schlägt Ghost (gleicher Satz im letzten Training dieser Übung)?
 export function beatsGhost(e, s, ghost, bw) {
@@ -122,10 +135,11 @@ function compute() {
   const byW = {};             // Aufschlüsselung je Training
   const day = {};             // Tageswerte
   const wk = {};              // Wochenwerte
-  const tot = { workouts: 0, sets: 0, prs: 0, ghosts: 0, tons: 0, proteinDays: 0, kcalDays: 0, logDays: 0, comboDays: 0, quests: 0, weighs: 0, early: 0, late: 0, comeback: 0 };
+  const tot = { workouts: 0, sets: 0, prs: 0, ghosts: 0, tons: 0, proteinDays: 0, kcalDays: 0, logDays: 0, comboDays: 0, quests: 0, weighs: 0, early: 0, late: 0, comeback: 0, runs: 0, km: 0, up: 0, long: 0, runPrs: 0, duo: 0, checks: 0, habits: 0 };
+  const byA = {}, bestRun = {}; // Ausdauer: Aufschlüsselung je Einheit und Bestzeiten bis dahin
   const own = {}, reps = {}, kinds = new Set(); // ohne Startwerte: nur, was du wirklich trainiert hast
   let lastStart = 0;
-  const wkOf = (ts) => (wk[weekStart(ts)] ||= { ws: weekStart(ts), sessions: 0, sets: {}, ghosts: 0, prs: 0, protein: 0, kcal: 0, logged: 0, weigh: 0, heavy: 0, all: 0, groups: {}, xp: 0 });
+  const wkOf = (ts) => (wk[weekStart(ts)] ||= { ws: weekStart(ts), sessions: 0, sets: {}, ghosts: 0, prs: 0, protein: 0, kcal: 0, logged: 0, weigh: 0, heavy: 0, all: 0, groups: {}, xp: 0, runs: 0, acts: 0, km: 0, long: 0, checks: 0 });
 
   for (const w of W) {
     const base = !!w.baseline;
@@ -177,6 +191,33 @@ function compute() {
     tot.workouts++; tot.sets += sets; tot.prs += prs.length; tot.ghosts += ghosts; tot.tons += vol / 1000;
   }
 
+  // Laufen und andere Ausdauer-Einheiten
+  if (mod('run')) for (const a of state.activities) {
+    const isRun = a.sport === 'run', prs = [], key = todayKey(new Date(a.start));
+    if (isRun) for (const [d] of DISTS) {
+      const s = (a.best || {})[d]; if (!s) continue;
+      if (bestRun[d] && s < bestRun[d]) prs.push({ d, sec: s, prev: bestRun[d] });
+      bestRun[d] = Math.min(bestRun[d] || Infinity, s);
+    }
+    const xp = actXP(a) + (prs.length ? XP.runPr : 0); // mehrere Strecken in einem Lauf zählen als ein Rekord
+    byA[a.id] = { xp, prs };
+    const d = (day[key] ||= { train: 0, xp: 0 }), w = wkOf(a.start);
+    if (isRun && d.train && !d.run) tot.duo++;
+    d.xp += xp; w.xp += xp;
+    if (isRun || (a.dur || 0) >= 1200) { d.train++; w.acts++; }
+    if (isRun) {
+      const km = (a.dist || 0) / 1000;
+      d.run = true; w.runs++; w.km += km; w.long = Math.max(w.long, km);
+      tot.runs++; tot.km += km; tot.up += a.up || 0; tot.long = Math.max(tot.long, km); if (prs.length) tot.runPrs++;
+    }
+  }
+  if (mod('day')) for (const [k, d] of Object.entries(state.day)) {
+    tot.habits += Object.keys(d.hab || {}).length;
+    if (!checked(d)) continue;
+    const [y, mo, dd] = k.split('-').map(Number);
+    tot.checks++; wkOf(new Date(y, mo - 1, dd).getTime()).checks++;
+  }
+
   // Ernährung + Combo
   let xpFood = 0, xpCombo = 0;
   for (const key of Object.keys(state.food.log)) {
@@ -195,19 +236,22 @@ function compute() {
   for (const b of state.bodyweight) { const [y, mo, dd] = b.d.split('-').map(Number); wkOf(new Date(y, mo - 1, dd).getTime()).weigh++; tot.weighs++; }
 
   // Rhythmus: Wochen am Stück mit Wochenziel, Schutzschild für verpasste Wochen
-  const target = weeklyTarget();
+  // Wer nur sein Krafttrainings-Ziel schafft, behält die Serie: Laufen kommt dazu, macht es aber nie strenger
+  const goalW = weekGoal(), target = goalW.all;
   const nowWs = weekStart(Date.now());
   const realW = W.filter((w) => !w.baseline);
   let streak = 0, shields = 0, run = 0, bestStreak = 0, perfectWeeks = 0;
   const weeks = [];
-  if (realW.length) {
-    for (let ws = weekStart(realW[0].start); ws <= nowWs; ws = weekStart(ws + WEEK + 3 * 36e5)) {
-      const n = (wk[ws] || {}).sessions || 0;
+  const starts = [realW[0]?.start, mod('run') ? state.activities[0]?.start : null].filter(Boolean);
+  if (starts.length) {
+    for (let ws = weekStart(Math.min(...starts)); ws <= nowWs; ws = weekStart(ws + WEEK + 3 * 36e5)) {
+      const w = wk[ws] || {}, n = (w.sessions || 0) + (w.acts || 0);
       const cur = ws === nowWs;
-      const perfect = n >= target;
+      const perfect = n >= target || (goalW.gym > 0 && (w.sessions || 0) >= goalW.gym) || (!goalW.gym && goalW.run > 0 && (w.runs || 0) >= goalW.run);
       let st = 'miss';
       if (perfect) { streak++; run++; perfectWeeks++; st = 'perfect'; if (run % 4 === 0) shields = Math.min(2, shields + 1); }
       else if (cur) st = 'open';
+      else if (pausedWeek(ws)) st = 'pause'; // krank, verletzt oder Urlaub: die Serie wartet
       else if (shields > 0) { shields--; st = 'shield'; }
       else { streak = 0; run = 0; }
       bestStreak = Math.max(bestStreak, streak);
@@ -258,7 +302,18 @@ function compute() {
       { id: 'combo', n: 'Combo-König', d: (x) => `${x} Tage Training plus Protein-Ziel`, v: tot.comboDays, lv: [5, 25, 75] },
       { id: 'log', n: 'Buchhalter', d: (x) => `${x} Tage Essen eingetragen`, v: tot.logDays, lv: [14, 60, 180] },
     ] : []),
-  ].flatMap((f) => f.lv.map((of, i) => ({ id: `${f.id}-${i}`, fam: f.id, tier: i, n: f.n, d: f.d(of.toLocaleString('de-DE')), v: f.v, of, xp: XP.ach[i] })));
+    ...(mod('run') ? [
+      { id: 'km', n: 'Kilometerfresser', d: (x) => `${x} km gelaufen`, v: Math.floor(tot.km), lv: [50, 250, 1000] },
+      { id: 'runs', n: 'Läuferherz', d: (x) => `${x} Läufe`, v: tot.runs, lv: [10, 50, 200] },
+      { id: 'long', n: 'Langer Atem', d: (x) => `${x} km am Stück`, v: Math.floor(tot.long + 0.05), lv: [10, 15, 21] },
+      { id: 'climb', n: 'Gipfelstürmer', d: (x) => `${x} Höhenmeter gelaufen`, v: Math.round(tot.up), lv: [1000, 5000, 20000] },
+      { id: 'runpr', n: 'Schneller werden', d: (x) => `${x} Läufe mit neuer Bestzeit`, v: tot.runPrs, lv: [5, 20, 60] },
+    ] : []),
+    ...(mod('day') ? [
+      { id: 'check', n: 'Selbstkenner', d: (x) => `${x} Tages-Checks`, v: tot.checks, lv: [10, 50, 150] },
+      { id: 'habit', n: 'Routine', d: (x) => `${x} Gewohnheiten abgehakt`, v: tot.habits, lv: [25, 200, 1000] },
+    ] : []),
+  ].flatMap((f) => f.lv.map((of, i) => ({ id: `${f.id}-${i}`, fam: f.id, tier: i, n: f.n, d: f.d(of.toLocaleString(LOC())), v: f.v, of, xp: XP.ach[i] })));
   // Einzelne Erfolge
   const single = [
     { id: 'first', n: 'Erster Schritt', d: 'Dein erstes Training', v: tot.workouts, of: 1 },
@@ -273,16 +328,25 @@ function compute() {
     { id: 'silver', n: 'Allrounder', d: 'Alle großen Muskeln mindestens Silber', v: cnt(2), of: big.length },
     { id: 'gold', n: 'Goldstandard', d: 'Alle großen Muskeln mindestens Gold', v: cnt(3), of: big.length },
     { id: 'obsidian', n: 'Obsidian', d: 'Ein Muskel auf Obsidian', v: rk.some((r) => r.t === 5) ? 1 : 0, of: 1 },
+    ...(mod('run') ? [
+      { id: 'run1', n: 'Laufschuhe an', d: 'Dein erster Lauf', v: tot.runs, of: 1 },
+      { id: 'r5', n: 'Unter dreißig', d: '5 km unter 30 Minuten', v: (bestRun[5000] || 1e9) < 1800 ? 1 : 0, of: 1 },
+      { id: 'r10', n: 'Unter einer Stunde', d: '10 km unter 60 Minuten', v: (bestRun[10000] || 1e9) < 3600 ? 1 : 0, of: 1 },
+      { id: 'hm', n: 'Halbmarathoni', d: '21,1 km an einem Stück', v: tot.long >= 21.05 ? 1 : 0, of: 1 },
+      { id: 'hm2', n: 'Sub 2', d: 'Halbmarathon unter 2 Stunden', v: (bestRun[21097.5] || 1e9) < 7200 ? 1 : 0, of: 1 },
+      { id: 'race', n: 'Startnummer', d: 'Ein Wettkampf gefinisht', v: state.activities.filter((a) => a.sport === 'run' && typeOf(a) === 'race').length, of: 1 },
+      { id: 'duo', n: 'Doppelschicht', d: 'Kraft und Laufen an einem Tag', v: tot.duo, of: 1 },
+    ] : []),
   ].map((x) => ({ ...x, tier: null, xp: XP.achievement }));
   const ach = [...fam, ...single].map((x) => ({ ...x, done: x.v >= x.of }));
   const xpAch = ach.filter((x) => x.done).reduce((x, y) => x + y.xp, 0);
 
-  const xpTrain = Object.values(byW).reduce((a, b) => a + b.xp, 0);
-  const xp = xpTrain + xpFood + xpCombo + xpWeeks + xpQuests + xpRanks + xpAch;
+  const xpTrain = Object.values(byW).reduce((a, b) => a + b.xp, 0), xpRun = Object.values(byA).reduce((a, b) => a + b.xp, 0);
+  const xp = xpTrain + xpRun + xpFood + xpCombo + xpWeeks + xpQuests + xpRanks + xpAch;
   const lvl = levelOf(xp);
   return {
-    xp, ...lvl, title: titleFor(lvl.L), parts: { xpTrain, xpFood, xpCombo, xpWeeks, xpQuests, xpRanks, xpAch },
-    byW, day, wk, weeks, streak, shields, bestStreak, target, ranks, bestSteps, ms, ach, tot, minBig,
+    xp, ...lvl, title: titleFor(lvl.L), parts: { xpTrain, xpRun, xpFood, xpCombo, xpWeeks, xpQuests, xpRanks, xpAch },
+    byW, byA, goalW, day, wk, weeks, streak, shields, bestStreak, target, ranks, bestSteps, ms, ach, tot, minBig,
   };
 }
 
@@ -307,7 +371,7 @@ export function preview(w) {
 // ---------- Wochen-Quests ----------
 export function questProgress(q, wkk) {
   const v = { sets: (wkk.sets || {})[q.m], protein: wkk.protein, kcal: wkk.kcal, log: wkk.logged, weigh: wkk.weigh, ghost: wkk.ghosts, pr: wkk.prs,
-    sessions: wkk.sessions, heavy: wkk.heavy, vol: wkk.all, groups: Object.keys(wkk.groups || {}).length }[q.k] || 0;
+    sessions: wkk.sessions, km: Math.floor((wkk.km || 0) * 10) / 10, runs: wkk.runs, long: Math.floor((wkk.long || 0) * 10) / 10, checks: wkk.checks, heavy: wkk.heavy, vol: wkk.all, groups: Object.keys(wkk.groups || {}).length }[q.k] || 0;
   return { v: Math.min(v, q.of), of: q.of, done: v >= q.of };
 }
 export function questText(q) {
@@ -323,6 +387,10 @@ export function questText(q) {
     case 'heavy': return { t: 'Schwer heben', s: `${q.of} schwere Sätze mit höchstens 6 Wdh.` };
     case 'vol': return { t: 'Volumen sammeln', s: `${q.of} Arbeitssätze insgesamt` };
     case 'groups': return { t: 'Alles dabei', s: `${q.of} verschiedene Muskelgruppen trainieren` };
+    case 'km': return { t: 'Kilometer sammeln', s: `${q.of} km laufen, Tempo egal` };
+    case 'runs': return { t: 'Laufrhythmus', s: `${q.of} ${q.of === 1 ? 'Lauf' : 'Läufe'} diese Woche` };
+    case 'long': return { t: 'Langer Lauf', s: `Einmal ${q.of} km am Stück, ganz ruhig` };
+    case 'checks': return { t: 'Hör auf deinen Körper', s: `An ${q.of} Tagen den Tages-Check machen` };
     default: return { t: 'Quest', s: '' };
   }
 }
@@ -355,6 +423,14 @@ function genQuests(ws) {
     const f = mk(food[n % food.length]);
     q.push(recentFood || f.k === 'weigh' ? f : { k: 'log', of: 3 }, t);
   } else q.push(t, mk(train[(n + 1) % train.length]));
+  // Wer läuft, bekommt eine vierte Quest dazu. Mit Laufplan zählt, was dort steht.
+  const days = (state.week.run || []).length;
+  if (mod('run') && days) {
+    const pw = weekOf(todayKey(new Date(ws))), G = game(), last = [1, 2, 3, 4].map((i) => G.wk[weekStart(ws - i * WEEK + 3 * 36e5)] || {}).filter((w) => w.km);
+    const avg = (f) => (last.length ? last.reduce((a, w) => a + w[f], 0) / last.length : 0), pl = pw ? pw.s.find((s) => s.type === 'long') : null;
+    const km = pw ? pw.s.reduce((a, s) => a + s.km, 0) * 0.9 : Math.max(days * 3, avg('km') * 1.05), long = pl ? pl.km : Math.max(4, avg('long') * 1.05);
+    q.push([{ k: 'km', of: Math.round(km) }, { k: 'long', of: Math.floor(long) }, { k: 'runs', of: days }][n % 3]);
+  }
   return q;
 }
 // Neues Ziel, neue Quests: aber nur, wenn diese Woche noch keine geschafft ist
@@ -383,8 +459,9 @@ export function weekQuests() {
 }
 
 // ---------- Akzentfarbe ----------
-export const DEFAULT_ACCENT = 'saphir';
-export function applyAccent(id = DEFAULT_ACCENT) {
+// Ohne eigene Wahl bestimmt die Farbwelt den Akzent
+export const accentId = () => (state.game || {}).accent || ({ black: 'platin', navy: 'sonne' })[state.settings.tone] || 'klar';
+export function applyAccent(id = accentId()) {
   const d = document.documentElement;
   if (id === 'platin') delete d.dataset.accent; else d.dataset.accent = id;
   try { localStorage.setItem('gains-accent', id); } catch { /* egal */ }

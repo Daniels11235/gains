@@ -1,2 +1,7 @@
 .DS_Store
 .claude/
+
+# iOS-Projekt
+xcuserdata/
+*.xcuserstate
+ios/build/

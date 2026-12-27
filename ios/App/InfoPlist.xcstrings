@@ -1,0 +1,50 @@
+{
+ "sourceLanguage": "de",
+ "version": "1.0",
+ "strings": {
+  "NSCameraUsageDescription": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "To scan barcodes on food and take progress photos. The pictures stay on your iPhone."
+     }
+    }
+   }
+  },
+  "NSPhotoLibraryAddUsageDescription": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "So you can save shared pictures to your photos."
+     }
+    }
+   }
+  },
+  "NSPhotoLibraryUsageDescription": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "For progress photos and pictures of your own exercises. They stay on your iPhone."
+     }
+    }
+   }
+  },
+  "NSHealthShareUsageDescription": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "For sleep, steps, heart rate, weight and runs from your watch. The values stay on your iPhone."
+     }
+    }
+   }
+  }
+ }
+}

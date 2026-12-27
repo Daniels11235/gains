@@ -1,4 +1,5 @@
 // Fortschritt: Körperkarte (Kraft-Balance / Volumen), Vergleiche, Charts, Fortschrittsfotos
+import { strengthHero } from './train.js';
 import { state, save, currentBW, putPhoto, getPhoto, delPhoto } from './store.js';
 import { getEx, MUSCLES, sessionsFor, bestE1rm } from './data.js';
 import { muscleStrength, strengthColor, balancePairs, weeklySets, weeklyGroupSets, volumeColor, recommendFor, TIPS, STRENGTH_MUSCLES, LEVEL } from './strength.js';
@@ -53,14 +54,15 @@ export function render(el) {
   const strong = mode === 'strength' ? Object.entries(ms.muscles).filter(([, o]) => o.rel > 1.12) : [];
 
   el.innerHTML = html`
-    <h1>Fortschritt</h1>
-    <p class="page-sub">${mode === 'ranks' ? 'Wie stark jeder Muskel ist, relativ zu deinem Körpergewicht' : mode === 'strength' ? 'Welche Muskeln im Vergleich hinterherhängen' : 'Arbeitssätze pro Woche, Schnitt der letzten 4 Wochen. Aufwärmsätze zählen nicht.'}</p>
-    ${bw || mode === 'volume' ? '' : html`<div class="card"><b>Körpergewicht fehlt</b><p class="muted small">${mode === 'ranks' ? 'Für deine Ränge vergleicht GAINS deine Gewichte mit deinem Körpergewicht.' : 'Die Balance klappt auch so. Für Ränge und Kraft-Index brauchst du dein Körpergewicht.'}</p><button class="btn primary small mt" id="bw-now">Gewicht eintragen</button></div>`}
+    <div class="top"><button class="iconbtn" data-back="/train" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="title-s">Fortschritt</div><div style="width:44px"></div></div>
+    ${bw || mode === 'volume' ? '' : html`<div class="card"><b>Körpergewicht fehlt</b><p class="muted small">${mode === 'ranks' ? 'Für deine Ränge vergleicht Zenit deine Gewichte mit deinem Körpergewicht.' : 'Die Balance klappt auch so. Für Ränge und Kraft-Index brauchst du dein Körpergewicht.'}</p><button class="btn primary small mt" id="bw-now">Gewicht eintragen</button></div>`}
+    ${state.workouts.some((w) => !w.baseline) ? html`<div id="pr-hero" style="margin-bottom:30px"></div>` : ''}
     <div class="seg" id="mode">
       <button data-m="ranks" class="${mode === 'ranks' ? 'on' : ''}">Ränge</button>
       <button data-m="strength" class="${mode === 'strength' ? 'on' : ''}">Balance</button>
       <button data-m="volume" class="${mode === 'volume' ? 'on' : ''}">Volumen</button>
     </div>
+    <p class="page-sub" style="margin-top:12px">${mode === 'ranks' ? 'Wie stark jeder Muskel ist, relativ zu deinem Körpergewicht' : mode === 'strength' ? 'Welche Muskeln im Vergleich hinterherhängen' : 'Arbeitssätze pro Woche, Schnitt der letzten 4 Wochen. Aufwärmsätze zählen nicht.'}</p>
     ${mode === 'ranks' ? html`<div class="mt">${ranksView(game())}</div>` : html`
     <div class="card mt body-card">
       ${raw(bodySVG(colors))}
@@ -104,6 +106,7 @@ export function render(el) {
       <p class="dim tiny">Fotos bleiben nur auf deinem iPhone. Tipp: gleiches Licht, gleiche Pose, morgens.</p>
     </div>`;
 
+  if ($('#pr-hero', el)) strengthHero($('#pr-hero', el));
   $$('#mode button').forEach((b) => b.onclick = () => { mode = b.dataset.m; render(el); });
   const bwb = $('#bw-now'); if (bwb) bwb.onclick = () => askBodyweight(() => render(el));
   el.querySelector('.body-card')?.addEventListener('click', (ev) => { const p = ev.target.closest('[data-m]'); if (p) muscleSheet([p.dataset.m], MUSCLES[p.dataset.m], ms, vs); });

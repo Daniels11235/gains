@@ -1,0 +1,50 @@
+{
+ "sourceLanguage": "de",
+ "version": "1.0",
+ "strings": {
+  "Starte mein Training mit ${applicationName}": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Start my workout with ${applicationName}"
+     }
+    }
+   }
+  },
+  "${applicationName} Training starten": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Start ${applicationName} workout"
+     }
+    }
+   }
+  },
+  "Trag Essen in ${applicationName} ein": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Log food in ${applicationName}"
+     }
+    }
+   }
+  },
+  "Trag mein Gewicht in ${applicationName} ein": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Log my weight in ${applicationName}"
+     }
+    }
+   }
+  }
+ }
+}

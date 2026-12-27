@@ -3,6 +3,7 @@
 import { state, currentBW } from './store.js';
 import { goalOf } from './goals.js';
 import { todayKey, addDays, keyToDate, weekStart, uid } from './util.js';
+import { kcalOf } from './activity.js';
 
 const DAY = 864e5;
 export const ACT = [
@@ -22,7 +23,7 @@ export const sumVals = (list) => list.reduce((a, e) => { const v = entryVals(e);
 // ---------- Bedarf ----------
 // Grundumsatz nach Mifflin-St Jeor
 export const bmrOf = ({ w, h, a, sex }) => (w && h && a ? 10 * w + 6.25 * h - 5 * a + (sex === 'w' ? -161 : 5) : null);
-// Darunter schlägt GAINS nie etwas vor
+// Darunter schlägt Zenit nie etwas vor
 export const kcalFloor = (d) => Math.max(bmrOf(d) || 0, d.sex === 'w' ? 1200 : 1500);
 const me = () => ({ w: currentBW(), h: state.profile.height, a: state.profile.age, sex: state.settings.sex });
 
@@ -60,16 +61,20 @@ export function splitGoals(base, { pct = 25, n = 3 } = {}, floor = 1500) {
   return { t: mk(up), r: mk(-down) };
 }
 export const splitOn = () => !!(state.settings.foodSplit || {}).on;
-const splitDays = () => { const s = state.settings.foodSplit || {}; return (s.wd || []).length || state.profile.days || 3; };
+// Feste Trainingstage: eigene Auswahl fürs Essen, sonst der Wochenplan aus Kraft und Laufen
+export const plannedDays = () => { const wd = (state.settings.foodSplit || {}).wd || []; return wd.length ? wd : [...new Set([...(state.week.gym || []), ...(state.week.run || [])])]; };
+const splitDays = () => Math.min(6, plannedDays().length || state.profile.days || 3);
+const actsOn = (key) => state.activities.filter((a) => todayKey(new Date(a.start)) === key);
 
 // Trainingstag? Von Hand gesetzt geht vor, dann echtes Training, dann (ab heute) die geplanten Wochentage.
 export function isTrainDay(key, today = todayKey()) {
   const man = (state.food.dayType || {})[key];
   if (man) return man === 't';
   if (state.workouts.some((w) => !w.baseline && todayKey(new Date(w.start)) === key)) return true;
+  if (actsOn(key).some((a) => (a.dur || 0) >= 1200)) return true;
   if (key < today) return false;
   if (key === today && state.active) return true;
-  return ((state.settings.foodSplit || {}).wd || []).includes(wdOf(key));
+  return plannedDays().includes(wdOf(key));
 }
 
 // ---------- Ziele mit Verlauf ----------
@@ -77,7 +82,7 @@ export function isTrainDay(key, today = todayKey()) {
 const START = '2000-01-01';
 const snap = () => {
   const { kcal, p, c, f } = state.settings.foodGoals, s = state.settings.foodSplit || {};
-  return { kcal, p, c, f, split: s.on ? { pct: s.pct, n: splitDays() } : null };
+  return { kcal, p, c, f, split: s.on ? { pct: s.pct, n: splitDays() } : null, ...(s.act ? { act: true } : {}) };
 };
 export function changeFood(fn, today = todayKey()) {
   const log = (state.food.goalLog ||= []);
@@ -93,9 +98,12 @@ export function goalFor(key, today = todayKey()) {
   const log = state.food.goalLog || [];
   const e = [...log].reverse().find((x) => x.from <= key) || log[0] || snap();
   const base = { kcal: e.kcal, p: e.p, c: e.c, f: e.f };
-  if (!e.split) return { ...base, kind: null };
+  // Läufe anrechnen: die Hälfte, weil dein Alltag schon Training enthält. Kommt als Kohlenhydrate dazu.
+  const extra = e.act ? Math.round((actsOn(key).reduce((a, x) => a + kcalOf(x), 0) * 0.5) / 10) * 10 : 0;
+  const plus = (g) => (extra ? { ...g, kcal: g.kcal + extra, c: g.c + Math.round(extra / 4), extra } : g);
+  if (!e.split) return { ...plus(base), kind: null };
   const kind = isTrainDay(key, today) ? 't' : 'r';
-  return { ...splitGoals(base, e.split, kcalFloor(me()))[kind], kind };
+  return { ...plus(splitGoals(base, e.split, kcalFloor(me()))[kind]), kind };
 }
 
 // ---------- Schneller eintragen ----------

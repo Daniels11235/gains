@@ -1,5 +1,6 @@
 // Plan-Generator: baut aus Ziel, Tagen, Erfahrung, Geräten und Lieblingsübungen passende Pläne.
 // Reine Logik, keine Oberfläche.
+import { tr } from './i18n.js';
 import { state } from './store.js';
 import { getEx, allExercises } from './data.js';
 import { setsFor } from './goals.js';
@@ -170,8 +171,8 @@ export function applyPlans(built) {
   const replaced = state.plans.length - kept.length;
   const names = new Set(kept.map((p) => p.name));
   const made = built.plans.map((b) => {
-    let name = b.name;
-    for (let n = 2; names.has(name); n++) name = `${b.name} (${n})`;
+    const base = tr(b.name); let name = base;
+    for (let n = 2; names.has(name); n++) name = `${base} (${n})`;
     names.add(name);
     const p = { id: uid('p'), name, items: b.items.map((it) => ({ id: uid('i'), exId: it.exId, sets: it.sets })) };
     p.auto = sig(p);

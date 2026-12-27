@@ -1,5 +1,7 @@
 // Einrichtung beim ersten Start: Ziel, Körper, Alltag, Training, Geräte, Lieblingsübungen, Kraft-Check, Ergebnis.
 // Dieselben Schritte lassen sich später einzeln im Profil ändern (editSetup).
+import { SEP, lang } from './i18n.js';
+import { sunrise } from './icons.js';
 import { state, save, setBW, currentBW } from './store.js';
 import { getEx, e1rm, perHand, lastInfo, shortName, GROUPS, EQUIP } from './data.js';
 import { standardFor, strengthColor } from './strength.js';
@@ -8,9 +10,11 @@ import { calcNeeds, ACT, setGoals } from './nutrition.js';
 import { GOALS, goalOf, EXPS, repsFor } from './goals.js';
 import { GEAR, ALL_GEAR, PRESETS, presetOf, canDo, SPLITS, splitFor, buildPlans, applyPlans, untouched, minutesFor, popular } from './planner.js';
 import { thumb } from './exlib.js';
-import { $, $$, html, raw, num, fmt, uid, sheet, toast } from './util.js';
+import { $, $$, html, raw, num, fmt, uid, sheet, toast, lockPage } from './util.js';
 import { celebrate } from './fx.js';
 import { refreshQuests } from './game.js';
+import { mod, applyMods } from './privacy.js';
+import { restoreFlow } from './backup.js';
 
 // Kraft-Check: gezeigt werden die ersten zwei Varianten, die mit deinen Geräten gehen
 const LIFTS = [
@@ -33,6 +37,7 @@ function draft() {
     w: currentBW(), h: pr.height || null, a: pr.age || null, act: pr.activity || 1.55,
     days: pr.days || 4, exp: pr.exp || 'mid', gear: [...(pr.gear || ALL_GEAR)], fav: [...(pr.fav || [])], split: pr.split || null,
     plans: !state.plans.length || state.plans.some(untouched), lifts: {},
+    on: { train: mod('train'), run: mod('run'), food: mod('food') },
   };
 }
 const build = (d) => buildPlans({ goal: d.goal, exp: d.exp, days: d.days, gear: d.gear, fav: d.fav, split: d.split });
@@ -46,6 +51,8 @@ export function changeGoal(goal) {
 }
 function saveSetup(d) {
   const changed = changeGoal(d.goal);
+  // Andere Anzahl Krafttage: feste Wochentage neu verteilen lassen
+  if (state.week.gym && state.week.gym.length !== d.days) state.week.gym = null;
   state.profile = { ...state.profile, days: d.days, exp: d.exp, gear: d.gear, fav: d.fav, split: d.split };
   return changed;
 }
@@ -65,13 +72,13 @@ export function startOnboarding(after) {
     <div class="onb-body" id="ob-body"></div>
     <div class="onb-foot"><button class="btn primary block" id="ob-next">Weiter</button></div>`;
   document.body.appendChild(root);
-  document.body.classList.add('onb-open');
+  document.body.classList.add('onb-open'); lockPage();
 
-  const steps = [welcome, name, goal, body, activity, training, gearStep, favStep, strength, result];
-  let i = 0;
+  const steps = [welcome, name, sports, goal, body, activity, training, gearStep, favStep, strength, result];
+  let i = 0, turn = 0;
+  const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const go = (dir) => {
     const body = $('#ob-body', root);
-    const M = window.Motion;
     const render = () => {
       body.scrollTop = 0;
       body.innerHTML = '';
@@ -80,15 +87,16 @@ export function startOnboarding(after) {
       st.bind && st.bind(d, body, refreshNext);
       $('#ob-bar', root).style.width = `${(i / (steps.length - 1)) * 100}%`;
       $('#ob-back', root).style.visibility = i === 0 ? 'hidden' : 'visible';
-      $('#ob-skip', root).style.visibility = i === 0 ? 'visible' : 'hidden';
+      const sk = $('#ob-skip', root); sk.style.visibility = i === 0 || st.free ? 'visible' : 'hidden'; sk.textContent = i === 0 ? 'Später' : 'Überspringen';
       const nb = $('#ob-next', root);
       nb.textContent = st.cta || 'Weiter';
       nb.classList.toggle('metal', i === steps.length - 1 || i === 0);
       refreshNext();
-      if (M) M.animate([...body.children], { opacity: [0, 1], x: [dir * 36, 0], filter: ['blur(6px)', 'blur(0px)'] }, { duration: 0.45, delay: M.stagger(0.05), ease: [0.16, 1, 0.3, 1] });
+      if (body.animate && !calm()) body.animate([{ opacity: 0, transform: `translateX(${dir * 14}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     };
-    if (M && body.children.length) M.animate([...body.children], { opacity: 0, x: -dir * 30 }, { duration: 0.18 }).then(render);
-    else render();
+    // Während des Wechsels ist „Weiter“ gesperrt: Ein schneller Doppeltipp darf keine Seite überspringen
+    $('#ob-next', root).disabled = true; const nr = ++turn;
+    setTimeout(() => { if (nr === turn) render(); }, body.children.length && !calm() ? 90 : 0);
   };
   function refreshNext() {
     const ok = steps[i].valid ? steps[i].valid(d) : true;
@@ -100,12 +108,12 @@ export function startOnboarding(after) {
     go(1);
   };
   $('#ob-back', root).onclick = () => { if (i > 0) { do i--; while (steps[i].skip && steps[i].skip(d)); go(-1); } };
-  $('#ob-skip', root).onclick = () => { state.settings.onboarded = true; save(); close(); };
-  const close = () => {
-    document.body.classList.remove('onb-open');
+  $('#ob-skip', root).onclick = () => { if (i > 0) { $('#ob-next', root).click(); return; } state.settings.onboarded = true; save(); close(); };
+  const close = (askRun = false) => {
+    document.body.classList.remove('onb-open'); root.classList.add('bye'); lockPage();
     if (window.Motion) window.Motion.animate(root, { opacity: 0 }, { duration: 0.35 }).then(() => root.remove());
     else root.remove();
-    after && after();
+    after && after(askRun);
   };
 
   function finish() {
@@ -124,12 +132,13 @@ export function startOnboarding(after) {
       state.workouts.unshift({ id: uid('w'), baseline: true, planId: null, name: 'Startwerte', start: now, end: now, bw: d.w || currentBW(), items });
       state.workouts.sort((x, y) => x.start - y.start);
     }
-    if (d.plans) applyPlans(build(d));
+    state.settings.mod = { ...(state.settings.mod || {}), ...d.on }; applyMods();
+    if (d.plans && d.on.train) applyPlans(build(d));
     state.settings.onboarded = true;
     refreshQuests();
     save(true);
     celebrate(true);
-    close();
+    close(d.on.run && !state.run.goal);
   }
   go(1);
 }
@@ -137,9 +146,12 @@ export function startOnboarding(after) {
 // ---------- Schritte ----------
 const welcome = {
   cta: "Los geht's",
-  view: () => html`<div class="onb-hero"><div class="onb-logo">GAINS</div>
-    <h1 class="onb-h">Lass uns GAINS auf dich einstellen.</h1>
-    <p class="onb-p">Ziel, Körper, Geräte und ein kurzer Kraft-Check. Dauert etwa drei Minuten, und danach weiß GAINS, wo du stehst.</p></div>`,
+  view: () => html`<div class="onb-hero"><div class="onb-art">${raw(sunrise('0 350 390 380'))}</div><div class="onb-logo">Zenit</div>
+    <h1 class="onb-h">Kraft, Laufen und Alltag in einer App.</h1>
+    <p class="onb-p">Ein paar Fragen, dann passt alles zu dir. Dauert etwa drei Minuten.</p>
+    <label class="onb-bk">Ich habe schon ein Backup<input type="file" id="ob-bk" accept="application/json,.json" hidden></label><button class="onb-lang" id="ob-lang" data-raw>${lang() === 'en' ? 'Auf Deutsch' : 'In English'}</button></div>`,
+  // Neues iPhone oder neu installiert: Backup einspielen ersetzt die ganze Einrichtung
+  bind: (d, el) => { $('#ob-lang', el).onclick = async () => { state.settings.lang = lang() === 'en' ? 'de' : 'en'; await save(true); location.reload(); }; $('#ob-bk', el).onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) restoreFlow(f, () => { location.hash = '#/today'; location.reload(); }); }; },
 };
 
 const name = {
@@ -149,22 +161,31 @@ const name = {
   bind: (d, el) => { const i = $('#ob-name', el); i.oninput = () => { d.name = i.value; }; },
 };
 
+const SPORT = [['train', 'Kraft', 'Pläne, Live-Training, Rekorde und Muskel-Ränge'], ['run', 'Laufen', 'Import aus Uhr und App, Laufplan, Prognosen'], ['food', 'Ernährung', 'Kalorien, Protein, Barcode-Scanner']];
+const sports = {
+  view: (d) => html`<h1 class="onb-h">Was gehört für dich dazu?</h1>
+    <p class="onb-p">Wähl alles, was du nutzen willst. Den Rest kannst du später jederzeit einschalten.</p>
+    <div class="group" id="ob-sp">${SPORT.map(([k, n, s]) => html`<div class="li" data-v="${k}"><div class="meta"><div class="name">${n}</div><div class="sub">${s}</div></div><div class="check ${d.on[k] ? 'on' : ''}"></div></div>`)}</div>`,
+  bind: (d, el, refresh) => $$('#ob-sp .li', el).forEach((r) => r.onclick = () => { const k = r.dataset.v; d.on[k] = !d.on[k]; $('.check', r).classList.toggle('on', d.on[k]); refresh(); }),
+  valid: (d) => d.on.train || d.on.run || d.on.food,
+};
+
 const goal = {
-  view: (d) => html`<h1 class="onb-h">Was ist dein Ziel?</h1>
-    <p class="onb-p">Danach richten sich Wiederholungen, Pausen, Kalorien und Protein.</p>
+  view: (d) => html`<h1 class="onb-h">Was ist dein Körperziel?</h1>
+    <p class="onb-p">Danach richten sich Wiederholungen, Pausen, Kalorien und Protein.${d.on && d.on.run ? ' Dein Laufziel kommt am Ende.' : ''}</p>
     <div class="goal-grid onb-goals">${Object.entries(GOALS).map(([k, G]) => html`<button class="goal ${k === d.goal ? 'on' : ''}" data-v="${k}"><b>${G.name}</b><span>${G.note}</span></button>`)}</div>
     <p class="dim small" id="ob-hint" style="margin:14px 4px 0;line-height:1.45">${GOALS[d.goal].hint}</p>`,
   bind: (d, el) => $$('.goal', el).forEach((b) => b.onclick = () => { d.goal = b.dataset.v; $$('.goal', el).forEach((x) => x.classList.toggle('on', x === b)); $('#ob-hint', el).textContent = GOALS[d.goal].hint; }),
 };
 
 const body = {
-  view: (d) => html`<h1 class="onb-h">Erzähl uns von dir.</h1>
-    <p class="onb-p">Für deinen Kalorienbedarf und die Kraft im Verhältnis zum Körpergewicht.</p>
+  view: (d) => html`<h1 class="onb-h">Deine Werte</h1>
+    <p class="onb-p">Für Kalorienbedarf, Pulszonen und Kraftvergleich. Bleibt alles auf deinem Gerät.</p>
     <div class="seg" id="ob-sex"><button data-v="m" class="${d.sex === 'm' ? 'on' : ''}">Mann</button><button data-v="w" class="${d.sex === 'w' ? 'on' : ''}">Frau</button></div>
     <div class="onb-fields">
-      <label><input class="onb-num d" id="ob-w" inputmode="decimal" placeholder="80" value="${d.w ? String(d.w).replace('.', ',') : ''}"><span>kg Gewicht</span></label>
-      <label><input class="onb-num d" id="ob-h" inputmode="numeric" placeholder="180" value="${d.h ?? ''}"><span>cm Größe</span></label>
-      <label><input class="onb-num d" id="ob-a" inputmode="numeric" placeholder="25" value="${d.a ?? ''}"><span>Jahre</span></label>
+      <label><input class="onb-num d" id="ob-w" inputmode="decimal" placeholder="80" value="${d.w ? String(d.w).replace('.', SEP()) : ''}"><span>Gewicht in kg</span></label>
+      <label><input class="onb-num d" id="ob-h" inputmode="numeric" placeholder="180" value="${d.h ?? ''}"><span>Größe in cm</span></label>
+      <label><input class="onb-num d" id="ob-a" inputmode="numeric" placeholder="25" value="${d.a ?? ''}"><span>Alter</span></label>
     </div>`,
   bind: (d, el, refresh) => {
     $$('#ob-sex button', el).forEach((b) => b.onclick = () => { d.sex = b.dataset.v; $$('#ob-sex button', el).forEach((x) => x.classList.toggle('on', x === b)); });
@@ -181,8 +202,10 @@ const activity = {
   bind: (d, el) => $$('#ob-act .li', el).forEach((r) => r.onclick = () => { d.act = +r.dataset.v; $$('#ob-act .check', el).forEach((c) => c.classList.toggle('on', c.parentElement === r)); }),
 };
 
+const noGym = (d) => !d.on.train;
 const training = {
-  view: (d) => html`<h1 class="onb-h">Wie trainierst du?</h1>
+  skip: noGym,
+  view: (d) => html`<h1 class="onb-h">Wie trainierst du Kraft?</h1>
     <p class="onb-p">Tage pro Woche im Gym</p>
     <div class="days" id="ob-days">${[2, 3, 4, 5, 6].map((n) => html`<button class="${n === d.days ? 'on' : ''}" data-v="${n}">${n}</button>`)}</div>
     <p class="onb-p" style="margin-top:26px">Wie lange trainierst du schon?</p>
@@ -195,6 +218,7 @@ const training = {
 };
 
 const gearStep = {
+  skip: noGym,
   view: (d) => html`<h1 class="onb-h">Womit trainierst du?</h1>
     <p class="onb-p">Deine Pläne nutzen nur, was du hast. Übungen mit dem eigenen Körper gehen immer.</p>
     <div class="goal-grid gear-pre">${PRESETS.map(([k, n, s]) => html`<button class="goal ${presetOf(d.gear) === k ? 'on' : ''}" data-pre="${k}"><b>${n}</b><span>${s}</span></button>`)}</div>
@@ -212,8 +236,10 @@ const gearStep = {
 
 let favG = 'chest';
 const favStep = {
+  free: true,
+  skip: noGym,
   view: () => html`<h1 class="onb-h">Was machst du am liebsten?</h1>
-    <p class="onb-p">Lieblingsübungen bekommen in deinen Plänen Vorrang. Du kannst das auch auslassen und später bei jeder Übung den Stern antippen.</p>
+    <p class="onb-p">Lieblingsübungen bekommen in deinen Plänen Vorrang. Du kannst sie auch später mit dem Stern merken.</p>
     <div class="chips" id="ob-fg">${GROUPS.filter((g) => g[0] !== 'forearms').map(([k, l]) => html`<button class="chip ${k === favG ? 'on' : ''}" data-g="${k}">${l}</button>`)}</div>
     <p class="dim small" id="ob-fc" style="margin:12px 4px 10px"></p>
     <div class="group" id="ob-fl"></div>`,
@@ -287,7 +313,7 @@ export function editSetup(key, after) {
   const d = draft(), before = JSON.stringify([d.goal, d.days, d.exp, [...d.gear].sort(), [...d.fav].sort()]);
   const s = sheet(html`<div class="top"><button class="iconbtn" data-close aria-label="Schließen">${raw('<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>')}</button><div class="grow"></div></div>
     <div id="es-body">${st.view(d)}</div>
-    <div class="sheet-foot"><button class="btn primary metal block" id="es-ok">Speichern</button></div>`, { full: true });
+    <div class="sheet-foot"><button class="btn primary block" id="es-ok">Speichern</button></div>`, { full: true });
   st.bind(d, $('#es-body', s), () => {});
   $('#es-ok', s).onclick = () => {
     const same = before === JSON.stringify([d.goal, d.days, d.exp, [...d.gear].sort(), [...d.fav].sort()]);
@@ -328,7 +354,8 @@ function previewColors(d) {
 
 const liftsFor = (d) => LIFTS.map(([k, l, vars, m]) => [k, l, vars.filter(([id]) => canDo(getEx(id), d.gear)).slice(0, 2), m]).filter((x) => x[2].length);
 const strength = {
-  skip: (d) => !liftsFor(d).length,
+  free: true,
+  skip: (d) => noGym(d) || !liftsFor(d).length,
   view: (d) => html`<h1 class="onb-h">Was schaffst du ungefähr?</h1>
     <p class="onb-p">Ein typischer Arbeitssatz reicht, also Gewicht mal Wiederholungen. Was du nicht kennst, lässt du leer.</p>
     <div class="onb-preview" id="ob-prev"></div>
@@ -337,7 +364,7 @@ const strength = {
       if (!vars.some(([id]) => id === l.id)) { l.id = vars[0][0]; const li = lastInfo(l.id); l.w = li ? li.w : null; l.r = li ? li.r : null; }
       return html`<div class="lift" data-k="${key}">
         <div class="lift-h"><b>${label}<small class="ph" ${perHand(getEx(l.id)) ? '' : 'hidden'}>pro Hantel</small></b><div class="lift-vars">${vars.map(([id, short]) => html`<button class="${l.id === id ? 'on' : ''}" data-id="${id}">${short}</button>`)}</div></div>
-        <div class="lift-in"><label><input class="d" data-f="w" inputmode="decimal" placeholder="kg" value="${l.w != null ? String(l.w).replace('.', ',') : ''}"><span>kg</span></label>
+        <div class="lift-in"><label><input class="d" data-f="w" inputmode="decimal" placeholder="kg" value="${l.w != null ? String(l.w).replace('.', SEP()) : ''}"><span>kg</span></label>
           <span class="x">×</span>
           <label><input class="d" data-f="r" inputmode="numeric" placeholder="Wdh." value="${l.r ?? ''}"><span>Wdh.</span></label>
           <i class="dot" data-dot="${key}"></i></div>
@@ -368,7 +395,7 @@ const strength = {
 };
 
 const result = {
-  cta: 'GAINS starten',
+  cta: 'Zenit starten',
   view: (d) => {
     const r = calcNeeds(d);
     const G = GOALS[d.goal];
@@ -376,16 +403,17 @@ const result = {
     const hasLifts = Object.keys(colors).length > 0;
     return html`<h1 class="onb-h">${d.name.trim() ? `Passt, ${d.name.trim()}.` : 'Passt.'} Dein Start.</h1>
       ${r ? html`<div class="res-main" style="padding-top:6px"><span>${G.name}: du darfst essen</span><b class="d">${fmt(r.kcal, 0)}</b><em>kcal pro Tag</em></div>
-      <div class="macro-row"><div><b class="d">${r.p}</b><span>g Protein</span></div><div><b class="d">${r.c}</b><span>g Kohlenhydrate</span></div><div><b class="d">${r.f}</b><span>g Fett</span></div></div>` : ''}
+      <div class="stats"><div><b>${r.p} g</b><span>Protein</span></div><div><b>${r.c} g</b><span>Kohlenhydrate</span></div><div><b>${r.f} g</b><span>Fett</span></div></div>` : ''}
       ${hasLifts ? html`<div class="onb-preview small">${raw(bodySVG(colors))}</div><p class="onb-p center">So sieht deine Kraft-Balance zum Start aus. Mit jedem Training wird sie genauer.</p>` : ''}
-      <h2>Dein Training</h2>
+      ${d.on.run ? html`<div class="tip up" style="margin:18px 0 0"><span>Als Nächstes legst du dein Laufziel und deine Lauftage fest.</span></div>` : ''}
+      ${d.on.train ? html`<h2>Dein Training</h2>
       <p class="muted small" style="margin:0 4px 14px;line-height:1.45">${trainLine(d)}</p>
       <label class="card row gap" style="cursor:pointer"><div class="check ${d.plans ? 'on' : ''}" id="ob-plans"></div>
         <div class="grow"><b>Passende Pläne anlegen</b><div class="muted small">${replaceNote() || 'Du kannst danach alles frei ändern.'}</div></div></label>
-      <div id="ob-pv" ${d.plans ? '' : 'hidden'}></div>`;
+      <div id="ob-pv" ${d.plans ? '' : 'hidden'}></div>` : ''}`;
   },
   bind: (d, el) => {
-    const c = $('#ob-plans', el), pv = $('#ob-pv', el);
+    const c = $('#ob-plans', el), pv = $('#ob-pv', el); if (!c) return;
     c.parentElement.onclick = () => { d.plans = !d.plans; c.classList.toggle('on', d.plans); pv.hidden = !d.plans; };
     bindPreview(d, pv);
   },

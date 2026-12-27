@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0b0e15">
 <script>
 /* Darstellung vor dem ersten Bild setzen, damit nichts aufblitzt */
 (function () {
@@ -11,36 +11,53 @@
   try { p = localStorage.getItem('gains-theme') || 'dark'; } catch (e) {}
   var light = p === 'light' || (p === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
   d.dataset.theme = light ? 'light' : 'dark';
+  var tones = { klar: ['#0b0e15', 'klar'], navy: ['#0a1229', 'sonne'], black: ['#000000', 'platin'] }, tone = 'klar'; try { tone = localStorage.getItem('gains-tone'); } catch (e) {} if (!tones[tone]) tone = 'klar';
+  d.dataset.tone = tone;
   try { if (localStorage.getItem('gains-lsd')) d.classList.add('lsd'); } catch (e) {}
   try { if (localStorage.getItem('gains-lock')) d.classList.add('locked'); } catch (e) {}
-  try { var ac = localStorage.getItem('gains-accent') || 'saphir'; if (ac !== 'platin') d.dataset.accent = ac; } catch (e) { d.dataset.accent = 'saphir'; }
+  try { var ac = localStorage.getItem('gains-accent') || tones[tone][1]; if (ac !== 'platin') d.dataset.accent = ac; } catch (e) { d.dataset.accent = 'klar'; }
   if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) d.classList.add('standalone');
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', light ? '#f1f1f3' : '#000000');
+  if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.form) { d.classList.add('native'); d.classList.remove('standalone'); }
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', light ? '#ffffff' : tones[tone][0]);
 })();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="GAINS">
+<meta name="apple-mobile-web-app-title" content="Zenit">
 <meta name="format-detection" content="telephone=no">
-<title>GAINS – Gym Tracker</title>
+<title>Zenit – Kraft, Laufen, Alltag</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- Startbilder: ohne sie blitzt iOS beim Öffnen weiß auf -->
+<link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/start/320x568@2.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/start/375x667@2.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/414x736@3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/375x812@3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/start/414x896@2.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/414x896@3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/390x844@3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/428x926@3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/393x852@3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/430x932@3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/402x874@3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/420x912@3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/start/440x956@3.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preload" href="fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div id="splash"><div class="logo">GAINS</div></div>
+<div id="splash"><svg class="sunart" viewBox="0 0 390 844" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="sun"><circle class="s1" cx="222" cy="505" r="118"/><circle class="s2" cx="222" cy="505" r="100"/><circle class="s1" cx="222" cy="505" r="39"/><circle class="s3" cx="222" cy="505" r="18"/></g><g class="tr" transform="rotate(-20 195 640)"><circle cx="195" cy="1150" r="560"/><circle cx="195" cy="1212" r="560"/><circle cx="195" cy="1274" r="560"/></g></svg><div class="logo">Zenit</div></div>
 <div id="app">
   <main id="view"></main>
   <div id="active-bar" hidden></div>
-  <nav id="tabs"><span class="pill"></span>
-    <a href="#/train" data-tab="train"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/></svg><span>Training</span></a>
-    <a href="#/ex" data-tab="ex"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Übungen</span></a>
-    <a href="#/progress" data-tab="progress"><svg viewBox="0 0 24 24"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg><span>Fortschritt</span></a>
-    <a href="#/food" data-tab="food"><svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v6M9 3v6M17 21V3c-2.5 1.5-3.5 4-3.5 8h3.5"/></svg><span>Essen</span></a>
-    <a href="#/more" data-tab="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Mehr</span></a>
+  <nav id="tabs">
+    <a href="#/today" data-tab="today"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5v7.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/></svg><span>Heute</span></a>
+    <a href="#/train" data-tab="train"><svg viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span>Kraft</span></a>
+    <button id="tab-add" aria-label="Eintragen"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i></button>
+    <a href="#/run" data-tab="run"><svg viewBox="0 0 24 24"><path d="M3 16.5V8.8c0-.9 1-1.3 1.6-.7 1.3 1.4 3.2 1.4 4.4-.4l.8-1.2 4.9 5.6c.8.9 1.9 1.4 3 1.5 2 .3 3.3 1.3 3.3 2.9z"/><path d="M3 19.5h18"/></svg><span>Laufen</span></a>
+    <a href="#/food" data-tab="food"><svg viewBox="0 0 24 24"><path d="M7.5 3v7a2 2 0 0 0 4 0V3M9.5 3v18M17 21v-7M17 3c-2 1.2-3 3.6-3 7v4h3z"/></svg><span>Essen</span></a>
   </nav>
 </div>
 <div id="toast"></div>

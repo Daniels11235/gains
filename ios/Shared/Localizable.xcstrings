@@ -1,0 +1,193 @@
+{
+ "sourceLanguage": "de",
+ "version": "1.0",
+ "strings": {
+  "Training starten": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Start workout"
+     }
+    }
+   }
+  },
+  "Startet dein nächstes Krafttraining.": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Starts your next strength workout."
+     }
+    }
+   }
+  },
+  "Essen eintragen": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Log food"
+     }
+    }
+   }
+  },
+  "Gewicht eintragen": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Log weight"
+     }
+    }
+   }
+  },
+  "Öffnet direkt die Suche.": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Opens the search right away."
+     }
+    }
+   }
+  },
+  "Deine Form": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your form"
+     }
+    }
+   }
+  },
+  "Dein Stand und der Verlauf der letzten Wochen.": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Where you stand and the trend of recent weeks."
+     }
+    }
+   }
+  },
+  "Heute": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Today"
+     }
+    }
+   }
+  },
+  "Dein Training, dein Essen und deine Woche.": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your training, your food and your week."
+     }
+    }
+   }
+  },
+  "Essen": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Food"
+     }
+    }
+   }
+  },
+  "Was heute noch drin ist. Antippen zum Eintragen.": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "What's left for today. Tap to log."
+     }
+    }
+   }
+  },
+  "Kalorien, nächstes Training oder deine Form.": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Calories, next workout or your form."
+     }
+    }
+   }
+  },
+  "Satz fertig": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Set done"
+     }
+    }
+   }
+  },
+  "Pause verlängern": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Extend rest"
+     }
+    }
+   }
+  },
+  "Pause beenden": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "End rest"
+     }
+    }
+   }
+  },
+  "Intervall-Timer anhalten oder fortsetzen": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pause or resume the interval timer"
+     }
+    }
+   }
+  },
+  "Abschnitt überspringen": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Skip section"
+     }
+    }
+   }
+  }
+ }
+}

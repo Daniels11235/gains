@@ -1,4 +1,5 @@
 // Kraft-Balance, Volumen und Progressions-Vorschläge
+import { SEP } from './i18n.js';
 import { state, currentBW } from './store.js';
 import { getEx, sessionsFor, bestE1rm, e1rm, exCfg, perHand, MUSCLES, allExercises } from './data.js';
 import { weekStart } from './util.js';
@@ -272,7 +273,7 @@ export function suggestion(exId, tmpl) {
   const text = `Letztes Mal ${und(was)}. Heute holst du ${und(ziel)} raus.${allMax ? ` Packst du das, geht beim nächsten Mal das Gewicht hoch.` : ''}`;
   return { w: topW, r: Math.max(...rs), rs, kind: 'reps', push: true, text };
 }
-const fmtW = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+const fmtW = (v) => String(Math.round(v * 100) / 100).replace('.', SEP());
 
 // Persönliche Rekorde in einem Workout erkennen
 export function prsIn(workout) {

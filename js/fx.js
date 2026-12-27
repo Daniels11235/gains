@@ -1,3 +1,4 @@
+import { LOC } from './i18n.js';
 // Bewegung: Federn und Zahlen-Ticker über Motion (motion.dev), Konfetti über canvas-confetti.
 // Alles fällt still auf CSS zurück, wenn die Bibliotheken fehlen oder „Bewegung reduzieren“ an ist.
 const M = () => window.Motion;
@@ -14,23 +15,15 @@ export function bump(el) {
   M().animate(el, { scale: [1, 1.018, 1] }, { duration: 0.45, ease: EASE });
 }
 
-export function slideTo(el, x, width) {
-  if (!el) return;
-  if (!M() || calm()) { el.style.transform = `translateX(${x}px)`; el.style.width = width + 'px'; return; }
-  M().animate(el, { x, width }, { type: 'spring', stiffness: 380, damping: 32 });
-}
-
-// Einblenden mit leichter Unschärfe, gestaffelt – nur für das, was beim Seitenwechsel sichtbar ist
-export function blurIn(els) {
-  const list = [...els].filter((e) => e.getBoundingClientRect().top < window.innerHeight);
-  if (!list.length || !M() || calm()) return;
-  M().animate(list, { opacity: [0, 1], y: [14, 0], filter: ['blur(6px)', 'blur(0px)'] },
-    { delay: M().stagger(0.045), duration: 0.55, ease: EASE });
+// Seitenwechsel: kurz und ruhig
+export function fadeIn(el) {
+  if (!el || calm() || !el.animate) return;
+  el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' });
 }
 
 export function ticker(el) {
   const to = +el.dataset.count, dec = +(el.dataset.dec || 0);
-  const out = (v) => { el.textContent = v.toLocaleString('de-DE', { minimumFractionDigits: dec, maximumFractionDigits: dec }); };
+  const out = (v) => { el.textContent = v.toLocaleString(LOC(), { minimumFractionDigits: dec, maximumFractionDigits: dec }); };
   if (!to) return;
   if (!M() || calm()) { out(to); return; }
   out(0);

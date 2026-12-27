@@ -1,7 +1,13 @@
 // Darstellung: Dunkel, Hell oder wie das iPhone (auto).
 // Die Wahl liegt zusätzlich im localStorage, damit index.html sie vor dem ersten Bild setzen kann.
+import { call } from './native.js';
 const KEY = 'gains-theme';
-const BG = { dark: '#000000', light: '#f1f1f3' };
+const TKEY = 'gains-tone';
+const BG = { klar: '#0b0e15', navy: '#0a1229', black: '#000000' };
+// Farbwelten: Hintergrund, Schrift und Akzent aus einem Guss
+export const TONES = [['klar', 'Klar', 'Weiß, dazu ein leises Blau'], ['black', 'Schlicht', 'Nur Schwarz und Weiß'], ['navy', 'Navy', 'Dunkelblau und Sonnengelb']];
+export const toneOf = (w) => (BG[w] ? w : 'klar');
+let tone = 'klar';
 const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
 let pref = 'dark';
 
@@ -22,21 +28,24 @@ function paint() {
   const root = document.documentElement;
   root.dataset.theme = t;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', BG[t]);
+  root.dataset.tone = tone;
+  const bg = t === 'light' ? '#ffffff' : BG[tone];
+  if (meta) meta.setAttribute('content', bg);
+  call('theme', { dark: t === 'dark', bg }); // Statusleiste und Hintergrund der iOS-App
 }
 
-export function initTheme(p) {
-  pref = p || 'dark';
-  try { localStorage.setItem(KEY, pref); } catch { /* privat */ }
+export function initTheme(p, w) {
+  pref = p || 'dark'; tone = toneOf(w);
+  try { localStorage.setItem(KEY, pref); localStorage.setItem(TKEY, tone); } catch { /* privat */ }
   paint();
 }
 
 // Umschalten mit kreisförmiger Enthüllung vom Fingertipp aus (View Transitions, sonst sofort)
-export function setTheme(p, ev, extra) {
-  const before = current();
-  const apply = () => { initTheme(p); extra && extra(); };
+export function setTheme(p, ev, extra, w = tone) {
+  const before = current(), was = tone;
+  const apply = () => { initTheme(p, w); extra && extra(); };
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (resolve(p) === before || !document.startViewTransition || calm) { apply(); return; }
+  if ((resolve(p) === before && w === was) || !document.startViewTransition || calm) { apply(); return; }
   const x = ev && ev.clientX != null ? ev.clientX : innerWidth / 2;
   const y = ev && ev.clientY != null ? ev.clientY : innerHeight / 2;
   const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));

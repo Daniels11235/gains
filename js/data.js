@@ -1,4 +1,5 @@
 // Übungsdatenbank, Labels und Verlaufs-Helfer
+import { exName, lang } from './i18n.js';
 import { state } from './store.js';
 import { repsFor } from './goals.js';
 
@@ -31,6 +32,7 @@ let byId = new Map();
 export async function loadExercises() {
   const r = await fetch('data/exercises.json');
   EX = await r.json();
+  if (lang() === 'en') for (const e of EX) if (e.n !== e.en) { e.de = e.n; e.n = exName(e.n); }
   reindex();
 }
 export function reindex() {

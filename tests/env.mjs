@@ -1,5 +1,5 @@
 // Testumgebung ohne Browser: kleine Nachbauten von IndexedDB, localStorage und fetch.
-// So laufen die Logik-Module von GAINS direkt in Node, ohne zusätzliche Pakete.
+// So laufen die Logik-Module der App direkt in Node, ohne zusätzliche Pakete.
 import { readFile } from 'node:fs/promises';
 
 const clone = (v) => (v === undefined ? undefined : structuredClone(v));

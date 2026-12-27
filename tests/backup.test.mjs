@@ -26,7 +26,7 @@ const data = () => { const s = copy(state); delete s.backup; return s; };
 test('Export und Import ergeben exakt dieselben Daten, auch mit Fotos', async () => {
   await fill();
   const want = data(), file = await buildBackup();
-  assert.match(file.name, /^gains-backup-\d{4}-\d\d-\d\d-\d{4}\.json$/);
+  assert.match(file.name, /^form-backup-\d{4}-\d\d-\d\d-\d{4}\.json$/);
   await reset();
   await putPhoto('ph1', 'weg');
   assert.equal(state.workouts.length, 0);

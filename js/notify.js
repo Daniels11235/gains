@@ -1,13 +1,15 @@
-// Pause-Mitteilung über ntfy.sh: kommt auch, wenn GAINS im Hintergrund ist
+// Pause-Mitteilung über ntfy.sh: kommt auch, wenn Zenit im Hintergrund ist
 // Der Termin wird gleich beim Abhaken geplant (da läuft die App sicher) und
-// wieder gelöscht, wenn GAINS beim Ende der Pause offen ist. So kommt nichts doppelt.
+// wieder gelöscht, wenn Zenit beim Ende der Pause offen ist. So kommt nichts doppelt.
+import { tr } from './i18n.js';
 import { state, save } from './store.js';
+import { isNative } from './native.js';
 
 const HOST = 'https://ntfy.sh/';
 const BUFFER = 3; // Sekunden: Zeit für die offene App, die Mitteilung vorher zu löschen
 
 export const notifyCfg = () => state.settings.ntfy || {};
-export const notifyOn = () => !!(notifyCfg().on && notifyCfg().topic);
+export const notifyOn = () => !isNative() && !!(notifyCfg().on && notifyCfg().topic); // die iOS-App meldet sich selbst
 
 export function ensureTopic() {
   const n = { ...notifyCfg() };
@@ -41,7 +43,7 @@ export function scheduleRest(endMs, text) {
   if (!notifyOn()) return;
   const at = Math.ceil(endMs / 1000) + BUFFER;
   if (at * 1000 - Date.now() < 11000) { cancelRest(); return; } // ntfy plant erst ab 10 s
-  send(`${notifyCfg().topic}/${seq()}`, { at: String(at), title: 'Pause vorbei' }, text || 'Weiter geht\'s mit dem nächsten Satz.');
+  send(`${notifyCfg().topic}/${seq()}`, { at: String(at), title: tr('Pause vorbei') }, tr(text || 'Weiter geht\'s mit dem nächsten Satz.'));
 }
 
 export function cancelRest() {
@@ -52,5 +54,5 @@ export function cancelRest() {
 export async function testNotify() {
   const t = notifyCfg().topic;
   if (!t) return { ok: false, status: 0, msg: 'Kein Thema' };
-  return send(t, { title: 'GAINS' }, 'So sieht deine Pause-Mitteilung aus.');
+  return send(t, { title: 'Zenit' }, tr('So sieht deine Pause-Mitteilung aus.'));
 }

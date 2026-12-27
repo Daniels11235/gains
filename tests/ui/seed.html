@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Testdaten</title>
+<body style="font:17px -apple-system;padding:40px 20px">Testdaten werden geladen …
+<script>if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { document.body.textContent = 'Nur für die lokale Vorschau. Hier passiert nichts.'; throw new Error('nur lokal'); }</script>
+<iframe src="../../index.html" style="position:fixed;left:0;top:0;width:390px;height:800px;opacity:0;border:0"></iframe>
+<script>
+// Nur lokal: überschreibt die Daten dieser Vorschau mit Testdaten und öffnet die App
+const w = document.querySelector('iframe').contentWindow, to = '../../index.html' + (location.hash || '#/today');
+const t = setInterval(() => { if (!w.FORM || !w.document.querySelector('#view').children.length) return; clearInterval(t); w.done = () => location.replace(to); w.eval("import('/tests/ui/seed.js').then((m) => m.seed()).then(() => done()).catch((e) => { parent.document.body.append(' Fehler: ' + e.message); })"); }, 200);
+</script></body></html>
