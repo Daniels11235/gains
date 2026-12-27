@@ -2,10 +2,6 @@
 
 Persönlicher Gym-Tracker als Web-App (PWA) fürs iPhone. Läuft komplett im Browser, die Daten bleiben auf dem Gerät.
 
-## Ursprung
-GAINS basiert auf [REPS](https://github.com/nameistzulang/reps) von Basti ([@nameistzulang](https://github.com/nameistzulang)).
-Der Code wurde mit seiner Erlaubnis übernommen (Stand v28, Commit `344f20b`) und wird hier eigenständig weiterentwickelt. Danke, Basti!
-
 ## Installieren
 1. Seite in **Safari** öffnen
 2. Teilen-Symbol → **„Zum Home-Bildschirm“**
